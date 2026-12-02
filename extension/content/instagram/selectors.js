@@ -32,8 +32,9 @@ export const NewMessage = Object.freeze({
   /** Button shown by an empty inbox. */
   EMPTY_INBOX_BUTTON: /^(enviar mensagem|send message|enviar mensaje)$/,
   SEARCH_INPUT: 'input[name="queryBox"], input[type="search"], input[type="text"], input:not([type])',
+  /** Button that opens the conversation with the picked profile ("Conversa" in pt-BR). */
   CHAT_BUTTON:
-    /^(bate[ -‐‑]?papo|conversar|chat|avançar|avancar|next|siguiente|chatear|iniciar (conversa|bate[ -‐‑]?papo)|start (a )?chat|enviar mensagem|send message|enviar mensaje)$/,
+    /^(conversa|conversar|bate[ -‐‑]?papo|chat|avançar|avancar|next|siguiente|chatear|iniciar (conversa|bate[ -‐‑]?papo)|start (a )?chat|enviar mensagem|send message|enviar mensaje)$/,
   /** Checkbox or radio that marks a search result as picked. */
   SELECTION_TOGGLE: 'input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"]',
   /** A picked search result (or its marker). */

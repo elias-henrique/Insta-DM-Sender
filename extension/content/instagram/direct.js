@@ -192,10 +192,10 @@ async function pickSearchResult(dialog, username) {
   log("busca de", `@${username}:`, describeSearch(dialog, username));
   const button = findChatButton(dialog);
   const reason = !button
-    ? "não achei o botão “Bate-papo”"
+    ? "não achei o botão “Conversa”"
     : isPicked(row ?? first) === false
       ? "o perfil não ficou marcado"
-      : "o botão “Bate-papo” continuou desativado";
+      : "o botão “Conversa” continuou desativado";
   await dismissDialogs();
   throw new SendError(SendErrorCode.FAILED, `não consegui selecionar o perfil na busca: ${reason}`);
 }
