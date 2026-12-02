@@ -16,6 +16,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   “Conversa” (nome atual em português) além de “Bate-papo” e variações. Quando ainda assim falha, o motivo aparece
   no erro e o log descreve a janela.
 - “Reenviar falhas” repetido não acumula mais “(falhas) (falhas)” no nome da campanha.
+- Imagem enviada várias vezes: o anexo é reconhecido pela miniatura na caixa de mensagem (sem depender do nome do
+  botão de remover), a imagem é anexada por um único caminho e imagens que ficaram anexadas na conversa são tiradas
+  antes do envio. Se não der para tirar, nada é enviado e a campanha pausa com o motivo.
 
 ## [1.0.0] — 2026-12-02
 

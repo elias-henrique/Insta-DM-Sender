@@ -49,8 +49,8 @@ export const Timing = Object.freeze({
   DIRECT_READY_TIMEOUT_MS: 30_000,
   /** Wait after a failed attempt before the next recipient. */
   AFTER_FAILURE_MS: 8_000,
-  /** How long Instagram gets to show an attached image, for each way of attaching it. */
-  ATTACH_TIMEOUT_MS: 5_000,
+  /** How long Instagram gets to show an attached image. */
+  ATTACH_TIMEOUT_MS: 8_000,
   /** Random pause between pages when loading followers/following. */
   LIST_PAGE_DELAY_MS: Object.freeze([1500, 3500]),
 });

@@ -173,8 +173,9 @@ export const TEXT = Object.freeze({
     "O Instagram mostrou um aviso de limite (“Tente novamente mais tarde”). O envio foi pausado para proteger a conta: espere algumas horas antes de continuar.",
   imageMissingPause:
     "A imagem desta campanha não está mais salva na extensão. Cancele e crie a campanha de novo com a imagem.",
-  imageAttachPause:
-    "Não consegui anexar a imagem no Instagram duas vezes seguidas. O envio foi pausado: confira a conversa aberta e clique em Continuar para tentar de novo.",
+  imageAttachPause: (reason) =>
+    `Envio pausado com a imagem: ${reason} (duas vezes seguidas). Confira a conversa aberta no Instagram, ` +
+    "tire as imagens que ficaram no campo de mensagem e clique em Continuar.",
   rateLimitedAfterSend: "o Instagram mostrou um aviso de limite logo depois do envio; confira a conversa",
   tabClosedPause: "A aba que fazia o envio foi fechada.",
   stalePause: "O envio ficou parado por muito tempo.",

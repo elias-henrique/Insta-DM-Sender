@@ -199,7 +199,7 @@ assets/brand/                    logo original (fonte dos ícones)
 | **Nunca reenviar depois do clique em Enviar** | Se não der para confirmar o envio, a pessoa vira falha em vez de correr o risco de receber duas vezes. |
 | **Planilhas sem bibliotecas** | ZIP com `DecompressionStream` e XML com `DOMParser`: nada de código de terceiros com acesso ao Instagram. |
 | **Imagem em chave própria** | Rascunho, modelos, campanha e histórico guardam só a referência da imagem. Os dados ficam em `igdsImage:<id>`, com o id calculado pelo conteúdo, então a mesma imagem é salva uma vez só. A campanha, que é salva a cada envio, continua pequena. |
-| **Imagem antes do texto, no mesmo envio** | A extensão anexa a imagem pelo botão de foto do Instagram (com colar e arrastar como reserva), escreve o texto e envia tudo de uma vez. Se a imagem não anexar duas vezes seguidas, a campanha pausa em vez de marcar todo mundo como falha. |
+| **Imagem antes do texto, no mesmo envio** | A extensão anexa a imagem uma única vez, pelo botão de foto do Instagram (ou colando, quando não há botão), escreve o texto e envia tudo junto. Imagens que ficaram anexadas na conversa são tiradas antes; se não der para tirar, nada é enviado. Se a imagem não anexar duas vezes seguidas, a campanha pausa em vez de marcar todo mundo como falha. |
 | **Shadow DOM** no painel | O CSS do Instagram não afeta o painel, e o nosso não afeta o Instagram. |
 | **ES modules via `import()` dinâmico** | Content scripts do MV3 não podem ser módulos. Um `loader.js` mínimo carrega o app modular. |
 | **`sleep` pelo service worker** | O navegador desacelera os timers de abas em segundo plano; os do worker continuam normais. |

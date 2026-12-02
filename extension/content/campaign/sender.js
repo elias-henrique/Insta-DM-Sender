@@ -331,7 +331,7 @@ export class Sender {
         }
         attachFailures = result === Result.ATTACH_FAILED ? attachFailures + 1 : 0;
         if (attachFailures >= Limits.ATTACH_FAILURES_BEFORE_PAUSE) {
-          pauseCampaign(campaign, TEXT.imageAttachPause);
+          pauseCampaign(campaign, TEXT.imageAttachPause(recipient.error));
           await this.#save();
           control.stop();
           break;

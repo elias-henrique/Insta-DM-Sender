@@ -52,11 +52,14 @@ export const Thread = Object.freeze({
   ATTACHMENT_INPUT: 'input[type="file"]',
   /** `accept` of a file input that takes pictures (an empty accept takes anything). */
   ATTACHMENT_ACCEPT: /image|\.jpe?g|\.png/i,
-  /** Preview of an attached file before it is sent. */
-  ATTACHMENT_PREVIEW: 'img[src^="blob:"], video[src^="blob:"]',
-  /** aria-label of the button that takes an attached file out of the message. */
+  /** Thumbnail of a file attached to the message, in the box around the message field. */
+  ATTACHMENT_THUMBNAIL: 'img, video, canvas, [style*="background-image"]',
+  /**
+   * aria-label of the button on an attachment thumbnail that takes it out of the message.
+   * Only searched right around a thumbnail, so a generic "Fechar"/"Close" is safe here.
+   */
   ATTACHMENT_REMOVE_LABEL:
-    /^(remover|remove|excluir|delete|quitar|eliminar)( (o |a |el |la )?(anexo|attachment|arquivo|archivo|file|imagem|image|imagen|foto|photo|m[ií]dia|media))?$/,
+    /^(remover|remove|excluir|delete|quitar|eliminar|fechar|close|cerrar|cancelar|cancel|descartar|discard)( (o |a |el |la |the )?(anexo|attachment|arquivo|archivo|file|imagem|image|imagen|foto|photo|m[ií]dia|media|item))?$/,
   /** Pictures in a conversation are at least this big (px); avatars and icons are smaller. */
   PICTURE_MIN_SIZE: 80,
   /** Shown instead of the text field when the account does not accept your messages. */

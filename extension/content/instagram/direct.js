@@ -5,7 +5,9 @@ import {
   attachFile,
   attachmentCount,
   clearComposer,
+  composerArea,
   composerText,
+  describeComposerArea,
   findComposer,
   hasSendButton,
   isComposerEmpty,
@@ -259,13 +261,42 @@ const countOnPage = (snippet) => normalize(mainArea().innerText).split(snippet).
 
 const hasSendFailure = () => Boolean(findElementByText(Thread.SEND_FAILED, { root: mainArea(), where: isInThreadPane }));
 
-/** Pictures shown in the conversation (sent or received); avatars and icons are smaller. */
-const countThreadPictures = () =>
-  [...mainArea().querySelectorAll("img")].filter((img) => {
-    if (isOwnElement(img) || !isInThreadPane(img)) return false;
+/** Pictures shown in the conversation (sent or received); avatars, icons and attachment thumbnails do not count. */
+const countThreadPictures = () => {
+  const field = findComposer();
+  const box = field ? composerArea(field) : null;
+  return [...mainArea().querySelectorAll("img")].filter((img) => {
+    if (isOwnElement(img) || !isInThreadPane(img) || box?.contains(img)) return false;
     const { width, height } = img.getBoundingClientRect();
     return width >= Thread.PICTURE_MIN_SIZE && height >= Thread.PICTURE_MIN_SIZE / 2;
   }).length;
+};
+
+/**
+ * Attaches the image to the (empty) message box, exactly once.
+ * Instagram keeps what is attached in a conversation (from an earlier attempt, or by hand), so whatever is
+ * already there is taken out first; when it cannot be, nothing is sent.
+ * @returns {Promise<{ sendShownBefore: boolean }>} whether the send button showed before the image was attached
+ * @throws {SendError} ATTACH_FAILED
+ */
+async function attachImage(composer, image) {
+  if (attachmentCount(composer) > 0 && !(await removeAttachments(composer))) {
+    log("anexos que ficaram na conversa:", describeComposerArea(composer));
+    throw new SendError(SendErrorCode.ATTACH_FAILED, "a conversa já tinha anexos que não consegui tirar");
+  }
+  const result = await attachFile(composer, image);
+  if (!result) {
+    log("a imagem não apareceu no campo de mensagem:", describeComposerArea(composer));
+    throw new SendError(SendErrorCode.ATTACH_FAILED, "não consegui anexar a imagem no campo de mensagem");
+  }
+  if (result.added > 1) {
+    log("imagem anexada mais de uma vez:", describeComposerArea(composer));
+    await removeAttachments(composer);
+    throw new SendError(SendErrorCode.ATTACH_FAILED, "o Instagram anexou a imagem mais de uma vez");
+  }
+  log(`imagem anexada (${result.method}):`, describeComposerArea(composer));
+  return result;
+}
 
 /**
  * Opens the conversation with `recipient.username` and sends the message: the image first (when there is one),
@@ -292,32 +323,26 @@ export async function sendDirectMessage({ username }, { text = "", image = null 
   const before = snippet ? countOnPage(snippet) : 0;
   const picturesBefore = countThreadPictures();
   const failedBefore = hasSendFailure();
-  const previewsBefore = attachmentCount();
-  const sendShownBefore = hasSendButton(composer);
   const field = () => findComposer() ?? composer;
 
+  let sendShownBefore = false;
   if (image) {
-    const method = await attachFile(composer, image);
-    if (!method) {
-      await removeAttachments(); // one that showed up late
-      throw new SendError(SendErrorCode.ATTACH_FAILED, "não consegui anexar a imagem no campo de mensagem");
-    }
-    log(`imagem anexada (${method})`);
+    ({ sendShownBefore } = await attachImage(composer, image));
     composer = field(); // Instagram may draw the field again around the attachment
   }
 
   if (text && !(await writeMessage(composer, text))) {
     await clearComposer(composer);
-    if (image) await removeAttachments();
+    if (image) await removeAttachments(composer);
     throw new SendError(SendErrorCode.FAILED, "não consegui escrever a mensagem no campo de texto");
   }
   await sleep(400);
   await submitMessage(composer);
 
-  // Sent: the text left the field and the attachment left the tray (its preview is gone, and so is the send button
-  // it brought, unless the picture already shows in the conversation).
+  // Sent: the text left the field and the attachment left the box (no thumbnail, and the send button it brought
+  // is gone, unless the picture already shows in the conversation).
   const imageLeft = () =>
-    attachmentCount() <= previewsBefore &&
+    attachmentCount(composer) === 0 &&
     (sendShownBefore || !hasSendButton(field()) || countThreadPictures() > picturesBefore);
   const left = await waitFor(() => isComposerEmpty(composer) && (!image || imageLeft()), {
     timeout: 10_000,
@@ -327,7 +352,7 @@ export async function sendDirectMessage({ username }, { text = "", image = null 
   if (!left) {
     const stuck = composerText(composer);
     await clearComposer(composer);
-    if (image) await removeAttachments();
+    if (image) await removeAttachments(composer);
     const what = stuck.trim()
       ? `a mensagem não saiu do campo de texto (${stuck.length} caracteres)`
       : "a imagem não saiu do campo de mensagem";

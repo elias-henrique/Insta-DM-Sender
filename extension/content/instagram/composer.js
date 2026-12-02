@@ -4,10 +4,8 @@ import { normalize, waitFor } from "../core/utils.js";
 import {
   findClickableByLabel,
   findClickableByText,
-  isInThreadPane,
   isOwnElement,
   isVisible,
-  mainArea,
   pressKey,
   setInputValue,
   simulateClick,
@@ -21,7 +19,9 @@ const SEND_BUTTON_SEARCH_DEPTH = 6;
 /** How far up from the message field to look for the photo button's file input. */
 const ATTACHMENT_SEARCH_DEPTH = 10;
 const REMOVE_ATTACHMENT_ATTEMPTS = 5;
-const REMOVE_BUTTON_SEARCH_DEPTH = 4;
+const REMOVE_BUTTON_SEARCH_DEPTH = 3;
+/** Wait after an attachment shows up, to see whether the page added it twice. */
+const ATTACH_SETTLE_MS = 800;
 
 const isTextField = (el) => el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 
@@ -139,16 +139,36 @@ export const hasSendButton = (composer) => Boolean(findSendButton(composer));
 
 // ───────────────────────────── attachments ─────────────────────────────
 
-/**
- * Previews of files attached to the message and not sent yet: a local (blob:) picture with a "remove" button
- * next to it. Sent pictures can be blob: too for a moment, but they have no such button.
- */
-const attachmentPreviews = () =>
-  [...mainArea().querySelectorAll(Thread.ATTACHMENT_PREVIEW)].filter(
-    (el) => !isOwnElement(el) && isVisible(el) && isInThreadPane(el) && removeButtonOf(el),
-  );
+/** The box around the message field, with its attachment tray: its ancestors up to this height (px). */
+const COMPOSER_AREA_MAX_HEIGHT = 280;
+/** Thumbnails are at least this big (px); icons drawn as images are smaller. */
+const THUMBNAIL_MIN_SIZE = 24;
 
-export const attachmentCount = () => attachmentPreviews().length;
+/**
+ * The box around the message field (with the tray of attached files), not the conversation above it:
+ * the outermost ancestor of the field that is still short.
+ */
+export function composerArea(composer) {
+  let area = composer;
+  for (let el = composer.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (el.getBoundingClientRect().height > COMPOSER_AREA_MAX_HEIGHT) break;
+    area = el;
+  }
+  return area;
+}
+
+/** Thumbnails of the files attached to the message (outside the text itself), outermost only. */
+function attachmentThumbnails(composer) {
+  const found = [...composerArea(composer).querySelectorAll(Thread.ATTACHMENT_THUMBNAIL)].filter((el) => {
+    if (isOwnElement(el) || composer.contains(el)) return false;
+    const { width, height } = el.getBoundingClientRect();
+    return width >= THUMBNAIL_MIN_SIZE && height >= THUMBNAIL_MIN_SIZE;
+  });
+  return found.filter((el) => !found.some((other) => other !== el && other.contains(el)));
+}
+
+/** How many files are attached to the message. */
+export const attachmentCount = (composer) => attachmentThumbnails(findComposer() ?? composer).length;
 
 /** Each ancestor of `el`, nearest first, up to `depth` levels. */
 function* scopesAround(el, depth) {
@@ -173,75 +193,79 @@ const transferOf = (file) => {
   return data;
 };
 
-/** Ways to attach a file, in order: the photo button's file input, pasting it, dropping it on the field. */
-const ATTACH_METHODS = Object.freeze([
-  [
-    "file-input",
-    (composer, file) => {
-      const input = findAttachmentInput(composer);
-      if (!input) return false;
-      input.files = transferOf(file).files;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      return true;
-    },
-  ],
-  [
-    "paste",
-    (composer, file) => {
-      composer.focus();
-      composer.dispatchEvent(
-        new ClipboardEvent("paste", { clipboardData: transferOf(file), bubbles: true, cancelable: true }),
-      );
-      return true;
-    },
-  ],
-  [
-    "drop",
-    (composer, file) => {
-      const data = transferOf(file);
-      for (const type of ["dragenter", "dragover", "drop"]) {
-        composer.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }));
-      }
-      return true;
-    },
-  ],
-]);
-
 /**
- * Attaches `file` to the message in the open conversation.
- * Attached means a preview appeared, or the send button appeared next to the (empty) field.
- * @returns {Promise<string|null>} the method that worked, or null when none did
+ * Attaches `file` to the message, once: through the photo button's file input or, when there is none, by
+ * pasting it into the field. Never both: a second way could add a second copy when the first one worked late.
+ * Attached means a new thumbnail showed up, or the send button appeared next to the (empty) field.
+ * @returns {Promise<{ method: string, added: number, sendShownBefore: boolean }|null>} null when nothing showed up
+ *   in time; added: new thumbnails (0 when only the send button showed it)
  */
 export async function attachFile(composer, file) {
-  const previewsBefore = attachmentCount();
+  const field = () => findComposer() ?? composer;
+  const before = attachmentCount(composer);
   const sendShownBefore = hasSendButton(composer);
-  const attached = () => {
-    const field = findComposer() ?? composer;
-    return attachmentCount() > previewsBefore || (!sendShownBefore && hasSendButton(field));
-  };
-  for (const [method, attach] of ATTACH_METHODS) {
-    if (!attach(findComposer() ?? composer, file)) continue;
-    if (await waitFor(attached, { timeout: Timing.ATTACH_TIMEOUT_MS, interval: 200 })) return method;
+
+  const input = findAttachmentInput(composer);
+  let method;
+  if (input) {
+    method = "file-input";
+    input.files = transferOf(file).files;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  } else {
+    method = "paste";
+    composer.focus();
+    const paste = new ClipboardEvent("paste", { clipboardData: transferOf(file), bubbles: true, cancelable: true });
+    composer.dispatchEvent(paste);
   }
-  return null;
+
+  const attached = () => attachmentCount(composer) > before || (!sendShownBefore && hasSendButton(field()));
+  if (!(await waitFor(attached, { timeout: Timing.ATTACH_TIMEOUT_MS, interval: 200 }))) return null;
+  await sleep(ATTACH_SETTLE_MS); // a second copy, if the page added one, shows up now
+  return { method, added: attachmentCount(composer) - before, sendShownBefore };
 }
 
-/** The "remove" button drawn next to an attachment preview (only there: never a button elsewhere on the page). */
-function removeButtonOf(preview) {
-  for (const scope of scopesAround(preview, REMOVE_BUTTON_SEARCH_DEPTH)) {
+/** The "remove" button drawn on (or next to) a thumbnail, and only there: never a button elsewhere on the page. */
+function removeButtonOf(thumbnail) {
+  for (const scope of scopesAround(thumbnail, REMOVE_BUTTON_SEARCH_DEPTH)) {
     const button = findClickableByLabel(Thread.ATTACHMENT_REMOVE_LABEL, scope);
     if (button) return button;
   }
   return null;
 }
 
-/** Takes attached files out of the message, so a failed send does not leave them for the next one. */
-export async function removeAttachments() {
+/**
+ * Takes every attached file out of the message.
+ * @returns {Promise<boolean>} true when none is left
+ */
+export async function removeAttachments(composer) {
   for (let attempt = 0; attempt < REMOVE_ATTACHMENT_ATTEMPTS; attempt++) {
-    const button = attachmentPreviews().map(removeButtonOf).find(Boolean);
-    if (!button) return;
+    const thumbnails = attachmentThumbnails(findComposer() ?? composer);
+    if (!thumbnails.length) return true;
+    const button = thumbnails.map(removeButtonOf).find(Boolean);
+    if (!button) return false;
     simulateClick(button);
-    await sleep(300);
+    await waitFor(() => attachmentCount(composer) < thumbnails.length, { timeout: 1500, interval: 100 });
   }
+  return attachmentCount(composer) === 0;
+}
+
+/** What the message box holds, for the log when an image goes wrong. */
+export function describeComposerArea(composer) {
+  const field = findComposer() ?? composer;
+  const area = composerArea(field);
+  const thumbnails = attachmentThumbnails(field).map((el) => {
+    const { width, height } = el.getBoundingClientRect();
+    const source = el.currentSrc || el.getAttribute("src") || el.style?.backgroundImage || "";
+    const label = removeButtonOf(el)?.getAttribute("aria-label") ?? "sem botão de remover";
+    return `${el.tagName.toLowerCase()} ${Math.round(width)}×${Math.round(height)} ${source.slice(0, 12)} (${label})`;
+  });
+  const labels = [...area.querySelectorAll("[aria-label]")]
+    .filter((el) => !isOwnElement(el) && isVisible(el))
+    .map((el) => normalize(el.getAttribute("aria-label")).slice(0, 30));
+  return (
+    `caixa ${area.tagName.toLowerCase()} ${Math.round(area.getBoundingClientRect().height)}px; ` +
+    `miniaturas: ${thumbnails.join(" | ") || "nenhuma"}; rótulos: ${[...new Set(labels)].join(" | ") || "nenhum"}; ` +
+    `botão enviar: ${hasSendButton(field) ? "sim" : "não"}`
+  );
 }
