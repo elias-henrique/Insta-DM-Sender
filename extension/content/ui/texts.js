@@ -186,7 +186,8 @@ export const TEXT = Object.freeze({
   reloadCountdown: (reason, clock) => `${reason} Recarregando a página em ${clock} para continuar. (Pausar cancela)`,
   resumeCountdown: (seconds, sent) =>
     `A página recarregou. Continuando o envio em ${seconds} s… (${plural(sent, "enviada", "enviadas")} até agora)`,
-  retryFailedName: (name) => `${name} (falhas)`,
+  /** Resending twice keeps a single "(falhas)" in the name. */
+  retryFailedName: (name) => `${name.replace(/( \(falhas\))+$/, "")} (falhas)`,
 
   // ───────── history ─────────
   historyCount: (count) => plural(count, "campanha", "campanhas"),

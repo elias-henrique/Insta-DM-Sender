@@ -6,8 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Corrigido
 - Seleção do perfil na janela “Nova mensagem”: o clique vai para o resultado mais recente da busca, usa a caixa de
-  marcação quando o clique na linha não pega, aceita a conversa que o Instagram abre direto e reconhece mais nomes
-  do botão “Bate-papo”. Quando ainda assim falha, o motivo aparece no erro e o log descreve a janela.
+  marcação quando o clique na linha não pega, aceita a conversa que o Instagram abre direto e reconhece o botão
+  “Conversa” (nome atual em português) além de “Bate-papo” e variações. Quando ainda assim falha, o motivo aparece
+  no erro e o log descreve a janela.
+- “Reenviar falhas” repetido não acumula mais “(falhas) (falhas)” no nome da campanha.
 
 ## [1.0.0] — 2026-12-02
 
