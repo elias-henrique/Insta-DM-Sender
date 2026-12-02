@@ -1,0 +1,371 @@
+<button class="launcher" type="button" data-action="toggle" title="Insta DM Sender" aria-label="Abrir o Insta DM Sender">
+  <img class="launcher__logo" data-logo alt="" width="56" height="56" />
+  <span class="launcher__dot" data-launcher-dot hidden></span>
+</button>
+
+<section class="panel" data-panel hidden aria-label="Insta DM Sender">
+  <header class="panel__header">
+    <div class="brand">
+      <img class="brand__logo" data-logo alt="" width="36" height="36" />
+      <div>
+        <h2 class="brand__title">Insta DM Sender</h2>
+        <p class="brand__subtitle">Campanhas de mensagens para a DM</p>
+      </div>
+    </div>
+    <button class="icon-button" type="button" data-action="close" aria-label="Fechar painel">✕</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button class="tab" type="button" role="tab" data-tab="dashboard" aria-selected="true">
+      <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+      <span>Início</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="message" aria-selected="false">
+      <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.4-4.6A8.5 8.5 0 1 1 20.5 12z" /><path d="M8.5 10.5h7M8.5 13.5h4.5" /></svg>
+      <span>Mensagem</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="recipients" aria-selected="false">
+      <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.2 14.2A6.5 6.5 0 0 1 21.5 20" /></svg>
+      <span>Destinatários</span>
+      <span class="tab__count" data-tab-count="recipients" hidden></span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="blacklist" aria-selected="false">
+      <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12" /></svg>
+      <span>Blacklist</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="campaign" aria-selected="false">
+      <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 10.5 13.5" /><path d="M21.5 2.5 14.5 21.5l-4-8-8-4z" /></svg>
+      <span>Envio</span>
+      <span class="tab__dot" data-tab-dot="campaign" hidden></span>
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="history" aria-selected="false">
+      <svg class="tab__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+      <span>Histórico</span>
+    </button>
+  </nav>
+
+  <div class="panel__body" data-body>
+    <!-- ═════════════ Início ═════════════ -->
+    <section class="view" data-view="dashboard" role="tabpanel">
+      <div class="card card--hero" data-dash-campaign></div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat__value" data-stat="sent-24h">0</span>
+          <span class="stat__label">Enviadas em 24 h</span>
+          <span class="stat__hint" data-stat="daily-limit"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__value" data-stat="selected">0</span>
+          <span class="stat__label">Destinatários selecionados</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value" data-stat="templates">0</span>
+          <span class="stat__label">Modelos salvos</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value" data-stat="blacklist">0</span>
+          <span class="stat__label">Na blacklist</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card__title">Como enviar</h3>
+        <ol class="steps">
+          <li class="step" data-step="message">
+            <span class="step__mark">1</span>
+            <span class="step__body"><strong>Escreva a mensagem</strong><small data-step-detail="message"></small></span>
+            <button class="btn btn--ghost btn--sm" type="button" data-go="message">Abrir</button>
+          </li>
+          <li class="step" data-step="recipients">
+            <span class="step__mark">2</span>
+            <span class="step__body"><strong>Escolha os destinatários</strong><small data-step-detail="recipients"></small></span>
+            <button class="btn btn--ghost btn--sm" type="button" data-go="recipients">Abrir</button>
+          </li>
+          <li class="step" data-step="campaign">
+            <span class="step__mark">3</span>
+            <span class="step__body"><strong>Revise e inicie o envio</strong><small data-step-detail="campaign"></small></span>
+            <button class="btn btn--ghost btn--sm" type="button" data-go="campaign">Abrir</button>
+          </li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3 class="card__title">Últimas campanhas</h3>
+          <button class="btn btn--link" type="button" data-go="history">Ver histórico</button>
+        </div>
+        <ul class="mini-list" data-dash-history></ul>
+      </div>
+
+      <p class="notice">
+        O Instagram não publica limites oficiais para mensagens. Prefira intervalos longos e poucos envios por dia. Se
+        ele mostrar “Tente novamente mais tarde”, o envio pausa sozinho.
+      </p>
+    </section>
+
+    <!-- ═════════════ Mensagem ═════════════ -->
+    <section class="view" data-view="message" role="tabpanel" hidden>
+      <div class="card">
+        <div class="field-row">
+          <label class="field field--grow">
+            <span class="field__label">Modelo</span>
+            <select class="field__input" data-field="template"></select>
+          </label>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="new-template">+ Nova</button>
+        </div>
+        <label class="field">
+          <span class="field__label">Nome do modelo</span>
+          <input class="field__input" type="text" data-field="template-name" maxlength="60" placeholder="Ex.: Novidades de dezembro" />
+        </label>
+        <label class="field">
+          <span class="field__label">Mensagem</span>
+          <textarea
+            class="field__input field__input--message"
+            data-field="body"
+            rows="7"
+            placeholder="Oi {nome}! Tudo bem? …"
+          ></textarea>
+        </label>
+        <div class="editor-meta">
+          <div class="chips" data-variables></div>
+          <span class="counter" data-counter>0 / 1000</span>
+        </div>
+        <p class="field__error" data-editor-warning hidden></p>
+        <div class="actions">
+          <button class="btn btn--ghost btn--sm" type="button" data-action="delete-template">Excluir modelo</button>
+          <button class="btn btn--primary btn--sm" type="button" data-action="save-template">Salvar modelo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3 class="card__title">Pré-visualização</h3>
+          <span class="card__meta" data-preview-target></span>
+        </div>
+        <div class="ig-preview">
+          <div class="ig-preview__header">
+            <span class="avatar avatar--sm" data-preview-avatar></span>
+            <span class="ig-preview__who">
+              <strong data-preview-name></strong>
+              <small data-preview-username></small>
+            </span>
+          </div>
+          <div class="ig-preview__thread">
+            <span class="ig-preview__time">Hoje</span>
+            <div class="ig-bubble" data-preview-bubble></div>
+          </div>
+          <div class="ig-preview__composer">Mensagem…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════ Destinatários ═════════════ -->
+    <section class="view" data-view="recipients" role="tabpanel" hidden>
+      <div class="card">
+        <h3 class="card__title">Público do Instagram</h3>
+        <div class="segmented" role="radiogroup" aria-label="Público do Instagram">
+          <label class="segmented__option"><input type="radio" name="segment" value="mutual" /><span>Seguidores e seguindo</span></label>
+          <label class="segmented__option"><input type="radio" name="segment" value="following" /><span>Seguindo</span></label>
+          <label class="segmented__option"><input type="radio" name="segment" value="followers" /><span>Seguidores</span></label>
+          <label class="segmented__option"><input type="radio" name="segment" value="none" /><span>Só planilha</span></label>
+        </div>
+        <p class="field__hint" data-segment-hint></p>
+        <div class="loader-row" data-lists>
+          <span class="loader-row__info" data-lists-info></span>
+          <span class="loader-row__actions">
+            <button class="btn btn--ghost btn--sm" type="button" data-action="load-lists">Carregar do Instagram</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-action="refresh-lists">Atualizar</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-action="stop-lists" hidden>■ Parar</button>
+          </span>
+        </div>
+        <p class="activity" data-lists-status></p>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3 class="card__title">Importar planilha</h3>
+          <button class="btn btn--link btn--danger-link" type="button" data-action="clear-imported" hidden>Limpar importados</button>
+        </div>
+        <label class="dropzone" data-dropzone>
+          <input class="dropzone__input" type="file" accept=".csv,.xlsx,.txt,text/csv" data-field="import-file" />
+          <strong>Escolha ou arraste um arquivo</strong>
+          <small>CSV ou XLSX com uma coluna de usuários (@usuario ou link do perfil)</small>
+        </label>
+        <details class="details">
+          <summary>Colar usuários</summary>
+          <textarea class="field__input" data-field="paste" rows="3" placeholder="@ana.souza&#10;https://www.instagram.com/bruno/" spellcheck="false"></textarea>
+          <div class="actions">
+            <button class="btn btn--ghost btn--sm" type="button" data-action="paste-import">Adicionar à lista</button>
+          </div>
+        </details>
+        <p class="activity" data-import-report></p>
+        <ul class="file-list" data-import-files></ul>
+      </div>
+
+      <div class="card card--list">
+        <div class="list-toolbar">
+          <input class="field__input" type="search" data-field="recipient-search" placeholder="Buscar nome ou @usuário" />
+          <select class="field__input field__input--auto" data-field="recipient-filter" aria-label="Filtro">
+            <option value="all">Todos</option>
+            <option value="checked">Selecionados</option>
+            <option value="unchecked">Desmarcados</option>
+            <option value="contacted">Já receberam</option>
+            <option value="blocked">Na blacklist</option>
+          </select>
+        </div>
+        <div class="list-summary">
+          <span data-recipient-count></span>
+          <span class="list-summary__actions">
+            <button class="btn btn--link" type="button" data-action="check-all">Marcar todos</button>
+            <button class="btn btn--link" type="button" data-action="uncheck-all">Desmarcar todos</button>
+          </span>
+        </div>
+        <ul class="people" data-recipient-list></ul>
+        <button class="btn btn--ghost btn--sm" type="button" data-action="more-recipients" hidden></button>
+      </div>
+    </section>
+
+    <!-- ═════════════ Blacklist ═════════════ -->
+    <section class="view" data-view="blacklist" role="tabpanel" hidden>
+      <div class="card">
+        <h3 class="card__title">Adicionar à blacklist</h3>
+        <p class="field__hint">Quem está aqui nunca recebe mensagens, mesmo estando numa planilha ou nas listas do Instagram.</p>
+        <textarea
+          class="field__input"
+          data-field="blacklist-input"
+          rows="3"
+          placeholder="@usuario ou link do perfil (um por linha, ou separados por vírgula)"
+          spellcheck="false"
+        ></textarea>
+        <div class="actions">
+          <label class="btn btn--ghost btn--sm">
+            Importar arquivo
+            <input type="file" accept=".csv,.xlsx,.txt,text/csv" data-field="blacklist-file" hidden />
+          </label>
+          <button class="btn btn--primary btn--sm" type="button" data-action="blacklist-add">Adicionar</button>
+        </div>
+      </div>
+
+      <div class="card card--list">
+        <div class="list-toolbar">
+          <input class="field__input" type="search" data-field="blacklist-search" placeholder="Buscar @usuário" />
+        </div>
+        <div class="list-summary">
+          <span data-blacklist-count></span>
+          <button class="btn btn--link btn--danger-link" type="button" data-action="blacklist-clear">Limpar tudo</button>
+        </div>
+        <ul class="people" data-blacklist-list></ul>
+        <button class="btn btn--ghost btn--sm" type="button" data-action="more-blacklist" hidden></button>
+      </div>
+    </section>
+
+    <!-- ═════════════ Envio ═════════════ -->
+    <section class="view" data-view="campaign" role="tabpanel" hidden>
+      <div class="view__stack" data-campaign-review>
+        <div class="card">
+          <h3 class="card__title">Revisão</h3>
+          <dl class="summary">
+            <div class="summary__row">
+              <dt>Mensagem</dt>
+              <dd><button class="summary__link" type="button" data-go="message" data-review-message></button></dd>
+            </div>
+            <div class="summary__row">
+              <dt>Destinatários</dt>
+              <dd><button class="summary__link" type="button" data-go="recipients" data-review-count></button></dd>
+            </div>
+            <div class="summary__row">
+              <dt>Duração</dt>
+              <dd data-review-estimate></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="card">
+          <h3 class="card__title">Ritmo de envio</h3>
+          <div class="field-grid">
+            <label class="field"><span class="field__label">Intervalo mínimo (s)</span><input class="field__input" type="number" data-setting="minDelayS" /></label>
+            <label class="field"><span class="field__label">Intervalo máximo (s)</span><input class="field__input" type="number" data-setting="maxDelayS" /></label>
+            <label class="field"><span class="field__label">Limite por hora</span><input class="field__input" type="number" data-setting="hourlyLimit" /></label>
+            <label class="field"><span class="field__label">Limite por dia</span><input class="field__input" type="number" data-setting="dailyLimit" /></label>
+          </div>
+          <label class="check"><input type="checkbox" data-setting="skipContacted" /><span>Pular quem já recebeu mensagem em campanhas anteriores</span></label>
+          <p class="field__hint" data-settings-hint></p>
+        </div>
+
+        <details class="card details" data-review-details>
+          <summary>Revisar a lista final (<span data-review-list-count>0</span>)</summary>
+          <ul class="people people--compact" data-review-list></ul>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="more-review" hidden></button>
+        </details>
+
+        <label class="field">
+          <span class="field__label">Nome da campanha <small>(opcional)</small></span>
+          <input class="field__input" type="text" data-field="campaign-name" maxlength="60" />
+        </label>
+        <button class="btn btn--primary btn--block" type="button" data-action="start-campaign">Iniciar envio</button>
+        <p class="field__hint">Deixe esta aba aberta e visível durante o envio. Se a página recarregar, o envio continua sozinho.</p>
+      </div>
+
+      <div class="view__stack" data-campaign-monitor hidden>
+        <div class="card card--hero">
+          <div class="card__head">
+            <h3 class="card__title" data-monitor-name></h3>
+            <span class="badge" data-monitor-status></span>
+          </div>
+          <div class="progress"><div class="progress__bar" data-monitor-progress></div></div>
+          <div class="counts">
+            <div class="count count--sent"><strong data-count="sent">0</strong><span>Enviadas</span></div>
+            <div class="count count--pending"><strong data-count="pending">0</strong><span>Pendentes</span></div>
+            <div class="count count--failed"><strong data-count="failed">0</strong><span>Falhas</span></div>
+            <div class="count"><strong data-count="skipped">0</strong><span>Puladas</span></div>
+          </div>
+          <p class="activity" data-monitor-activity></p>
+          <div class="actions">
+            <button class="btn btn--ghost btn--sm" type="button" data-action="pause-campaign">❚❚ Pausar</button>
+            <button class="btn btn--success btn--sm" type="button" data-action="resume-campaign">▶ Continuar</button>
+            <button class="btn btn--danger btn--sm" type="button" data-action="cancel-campaign">■ Cancelar</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-action="retry-failed">↻ Reenviar falhas</button>
+            <button class="btn btn--primary btn--sm" type="button" data-action="new-campaign">+ Nova campanha</button>
+          </div>
+        </div>
+
+        <div class="card card--list">
+          <div class="filters" role="group" aria-label="Filtrar destinatários">
+            <button class="filter" type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="filter" type="button" data-filter="sent" aria-pressed="false">Enviadas</button>
+            <button class="filter" type="button" data-filter="pending" aria-pressed="false">Pendentes</button>
+            <button class="filter" type="button" data-filter="failed" aria-pressed="false">Falhas</button>
+          </div>
+          <ul class="people" data-monitor-list></ul>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="more-monitor" hidden></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════ Histórico ═════════════ -->
+    <section class="view" data-view="history" role="tabpanel" hidden>
+      <div class="list-summary">
+        <span data-history-count></span>
+        <button class="btn btn--link btn--danger-link" type="button" data-action="history-clear">Limpar histórico</button>
+      </div>
+      <ul class="history" data-history-list></ul>
+    </section>
+  </div>
+
+  <footer class="panel__footer">
+    <p class="status" data-status role="status" aria-live="polite"></p>
+    <button class="btn btn--link" type="button" data-action="copy-log">Copiar log</button>
+  </footer>
+
+  <div class="modal" data-modal hidden>
+    <div class="modal__box" role="alertdialog" aria-modal="true" aria-labelledby="igds-modal-title" aria-describedby="igds-modal-body">
+      <h3 class="modal__title" id="igds-modal-title" data-modal-title></h3>
+      <p class="modal__body" id="igds-modal-body" data-modal-body></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" data-modal-cancel>Cancelar</button>
+        <button class="btn btn--primary" type="button" data-modal-ok>Confirmar</button>
+      </div>
+    </div>
+  </div>
+</section>

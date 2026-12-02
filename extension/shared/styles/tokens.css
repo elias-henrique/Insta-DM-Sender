@@ -1,0 +1,45 @@
+/*
+ * Insta DM Sender — design tokens.
+ * Shared by the in-page panel (Shadow DOM, :host) and the popup (:root).
+ */
+
+:root,
+:host {
+  /* palette */
+  --surface: #121419;
+  --surface-raised: #1a1d24;
+  --surface-sunken: #0d0f13;
+  --surface-hover: #232731;
+  --border: #2a2e38;
+  --border-strong: #3a3f4b;
+  --text: #eef0f4;
+  --text-muted: #9aa1ae;
+  --text-subtle: #6b7280;
+
+  --brand: #e1306c;
+  --brand-gradient: linear-gradient(135deg, #8a3ffc 0%, #e1306c 55%, #f77737 100%);
+  --danger: #e5484d;
+  --danger-hover: #f05b60;
+  --success: #1f9d61;
+  --success-hover: #23b06d;
+  --info: #3b82f6;
+  --warning: #d9a21b;
+
+  /* Instagram chat (preview) */
+  --ig-bubble: linear-gradient(180deg, #a033ff 0%, #6b5cff 45%, #3797f0 100%);
+  --ig-surface: #000;
+  --ig-border: #262626;
+  --ig-text-muted: #a8a8a8;
+
+  /* shape & rhythm */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --shadow-panel: 0 24px 60px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 4%);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --transition: 150ms ease;
+}
