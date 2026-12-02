@@ -45,6 +45,14 @@ export function formatDuration(ms) {
 
 export const formatNumber = (value) => Number(value ?? 0).toLocaleString("pt-BR");
 
+/** 2_400_000 → "2,3 MB", 51_200 → "50 KB" */
+export function formatBytes(bytes) {
+  const size = Number(bytes) || 0;
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
+  return `${(size / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
+}
+
 export const formatDateTime = (timestamp) =>
   new Date(timestamp).toLocaleString("pt-BR", {
     day: "2-digit",

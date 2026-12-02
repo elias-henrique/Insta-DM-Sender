@@ -14,7 +14,8 @@
  * @typedef {Object} Campaign
  * @property {string} id
  * @property {string} name
- * @property {string} message     template text, with {nome}-style variables
+ * @property {string} message     template text, with {nome}-style variables (may be empty when there is an image)
+ * @property {Object|null} image  { id, name, type, size, width, height } of the image sent with the text, or null
  * @property {Object} settings    sending pace used when it started
  * @property {Recipient[]} recipients
  * @property {string} status      one of CampaignStatus
@@ -77,11 +78,12 @@ const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** @returns {Campaign} */
-export function createCampaign({ name, message, recipients, settings, tabId = null, now = Date.now() }) {
+export function createCampaign({ name, message, image = null, recipients, settings, tabId = null, now = Date.now() }) {
   return {
     id: newId(),
     name,
     message,
+    image: image ? { ...image } : null,
     settings: { ...settings },
     recipients: recipients.map(({ username, fullName }) => ({
       username,
@@ -160,6 +162,7 @@ export function toHistoryEntry(campaign) {
     id: campaign.id,
     name: campaign.name,
     message: campaign.message,
+    image: campaign.image ?? null,
     status: campaign.status,
     settings: campaign.settings,
     createdAt: campaign.createdAt,

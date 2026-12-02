@@ -6,8 +6,10 @@ import { createStore } from "../core/storage.js";
  * Everything the extension keeps, one chrome.storage slot each.
  *
  * Shapes:
- *  - templates: [{ id, name, body, createdAt, updatedAt }]
- *  - draft:     { templateId, name, body }            text in the editor
+ *  - templates: [{ id, name, body, image, createdAt, updatedAt }]
+ *  - draft:     { templateId, name, body, image }     message in the editor
+ *               image = ImageRef|null (campaign/image.js); the image data has its own key per image
+ *               (igdsImage:<id>, see app/images.js), so these slots stay small
  *  - blacklist: ["username", …]
  *  - settings:  SendingSettings
  *  - lists:     { followers: InstagramList|null, following: InstagramList|null }
@@ -21,7 +23,7 @@ import { createStore } from "../core/storage.js";
  */
 export const stores = Object.freeze({
   templates: createStore(StorageKey.TEMPLATES, []),
-  draft: createStore(StorageKey.DRAFT, { templateId: null, name: "", body: "" }),
+  draft: createStore(StorageKey.DRAFT, { templateId: null, name: "", body: "", image: null }),
   blacklist: createStore(StorageKey.BLACKLIST, []),
   settings: createStore(StorageKey.SETTINGS, DEFAULT_SETTINGS),
   lists: createStore(StorageKey.INSTAGRAM_LISTS, { followers: null, following: null }),

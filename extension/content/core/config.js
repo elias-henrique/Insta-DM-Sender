@@ -15,6 +15,11 @@ export const Limits = Object.freeze({
   /** Instagram rejects direct messages longer than this. */
   MESSAGE_MAX_LENGTH: 1000,
   TEMPLATE_NAME_LENGTH: 60,
+  /** Images bigger than this, or wider or taller than IMAGE_MAX_SIDE, are converted to JPEG before they are stored. */
+  IMAGE_MAX_BYTES: 8 * 1024 * 1024,
+  IMAGE_MAX_SIDE: 4096,
+  /** Files bigger than this are not even opened. */
+  IMAGE_INPUT_MAX_BYTES: 50 * 1024 * 1024,
   HISTORY_ENTRIES: 100,
   /** Rows rendered at once in long lists ("Mostrar mais" renders the next batch). */
   LIST_BATCH: 200,
@@ -42,6 +47,8 @@ export const Timing = Object.freeze({
   DIRECT_READY_TIMEOUT_MS: 30_000,
   /** Wait after a failed attempt before the next recipient. */
   AFTER_FAILURE_MS: 8_000,
+  /** How long Instagram gets to show an attached image, for each way of attaching it. */
+  ATTACH_TIMEOUT_MS: 5_000,
   /** Random pause between pages when loading followers/following. */
   LIST_PAGE_DELAY_MS: Object.freeze([1500, 3500]),
 });

@@ -42,6 +42,17 @@ export const Thread = Object.freeze({
   COMPOSER: '[contenteditable="true"][role="textbox"], [contenteditable="true"][aria-label], textarea[placeholder]',
   COMPOSER_LABEL: /mensagem|message|mensaje/i,
   SEND_BUTTON: /^(enviar|send)$/,
+  /** File input behind the photo button of the message field. */
+  ATTACHMENT_INPUT: 'input[type="file"]',
+  /** `accept` of a file input that takes pictures (an empty accept takes anything). */
+  ATTACHMENT_ACCEPT: /image|\.jpe?g|\.png/i,
+  /** Preview of an attached file before it is sent. */
+  ATTACHMENT_PREVIEW: 'img[src^="blob:"], video[src^="blob:"]',
+  /** aria-label of the button that takes an attached file out of the message. */
+  ATTACHMENT_REMOVE_LABEL:
+    /^(remover|remove|excluir|delete|quitar|eliminar)( (o |a |el |la )?(anexo|attachment|arquivo|archivo|file|imagem|image|imagen|foto|photo|m[ií]dia|media))?$/,
+  /** Pictures in a conversation are at least this big (px); avatars and icons are smaller. */
+  PICTURE_MIN_SIZE: 80,
   /** Shown instead of the text field when the account does not accept your messages. */
   CANNOT_MESSAGE:
     /n[ãa]o (pode|[ée] poss[ií]vel) (receber|enviar|responder)|can.?t (receive|reply|message)|cannot (receive|reply|message)|no (puede|es posible) (recibir|responder|enviar)|esta conta n[ãa]o aceita|this account (can.?t|doesn.?t)/,

@@ -1,9 +1,12 @@
 import { RecipientStatus, stamp, toHistoryEntry, upsertHistory } from "../../shared/campaign.js";
 import { buildAudience, Segment } from "../campaign/audience.js";
+import { imageRef } from "../campaign/image.js";
 import { recentSends } from "../campaign/rate-limiter.js";
 import { normalizeSettings } from "../campaign/settings.js";
 import { Limits, SendingRules } from "../core/config.js";
 import { Emitter } from "../core/emitter.js";
+import { log } from "../core/logger.js";
+import { imageStore } from "./images.js";
 import { stores } from "./stores.js";
 
 /** Names of the state parts, sent with every "change" event. */
@@ -26,6 +29,11 @@ export const Part = Object.freeze({
 /** Parts that change who is in the recipient list. */
 const AUDIENCE_INPUTS = new Set([Part.LISTS, Part.IMPORTED, Part.AUDIENCE, Part.BLACKLIST, Part.HISTORY, Part.CAMPAIGN]);
 
+/** Stored images kept in memory (each can weigh megabytes). */
+const IMAGE_CACHE_SIZE = 3;
+
+const EMPTY_DRAFT = Object.freeze({ templateId: null, name: "", body: "", image: null });
+
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -37,7 +45,8 @@ const newId = () =>
  */
 export class AppState extends Emitter {
   templates = [];
-  draft = { templateId: null, name: "", body: "" };
+  /** @type {{ templateId: string|null, name: string, body: string, image: import("../campaign/image.js").ImageRef|null }} */
+  draft = { ...EMPTY_DRAFT };
   /** @type {Set<string>} */
   blacklist = new Set();
   settings = normalizeSettings();
@@ -60,6 +69,8 @@ export class AppState extends Emitter {
   #stored = new Map();
   #audienceMemo = null;
   #contactedMemo = null;
+  /** Image id → the stored image (or null), loaded once. @type {Map<string, Promise<object|null>>} */
+  #images = new Map();
 
   static async load() {
     const state = new AppState();
@@ -69,6 +80,7 @@ export class AppState extends Emitter {
       state.#stored.set(name, JSON.stringify(value ?? null));
     }
     state.#subscribe();
+    void state.pruneImages();
     return state;
   }
 
@@ -78,11 +90,19 @@ export class AppState extends Emitter {
     return this.templates.find((template) => template.id === this.draft.templateId) ?? null;
   }
 
-  /** True when the editor has text that is not saved in its template. */
+  /** True when the editor has text (or an image) that is not saved in its template. */
   isDraftDirty() {
     const template = this.currentTemplate;
-    if (!template) return this.draft.body.trim() !== "";
-    return template.body !== this.draft.body || template.name !== this.draft.name;
+    const imageId = this.draft.image?.id ?? null;
+    if (!template) return this.draft.body.trim() !== "" || imageId !== null;
+    return (
+      template.body !== this.draft.body || template.name !== this.draft.name || (template.image?.id ?? null) !== imageId
+    );
+  }
+
+  /** True when the editor has something to send: text, an image or both. */
+  hasDraftMessage() {
+    return this.draft.body.trim() !== "" || Boolean(this.draft.image);
   }
 
   async updateDraft(patch) {
@@ -95,15 +115,16 @@ export class AppState extends Emitter {
   async saveTemplate(fallbackName) {
     const now = Date.now();
     const name = this.draft.name.trim().slice(0, Limits.TEMPLATE_NAME_LENGTH) || fallbackName;
+    const { body, image } = this.draft;
     let template = this.currentTemplate;
     if (template) {
-      template = { ...template, name, body: this.draft.body, updatedAt: now };
+      template = { ...template, name, body, image, updatedAt: now };
       this.templates = this.templates.map((item) => (item.id === template.id ? template : item));
     } else {
-      template = { id: newId(), name, body: this.draft.body, createdAt: now, updatedAt: now };
+      template = { id: newId(), name, body, image, createdAt: now, updatedAt: now };
       this.templates = [...this.templates, template];
     }
-    this.draft = { templateId: template.id, name, body: template.body };
+    this.draft = { templateId: template.id, name, body, image };
     this.#changed(Part.TEMPLATES, Part.DRAFT);
     await Promise.all([this.#write("templates", this.templates), this.#write("draft", this.draft)]);
     return template;
@@ -113,18 +134,79 @@ export class AppState extends Emitter {
   async openTemplate(id) {
     const template = this.templates.find((item) => item.id === id);
     this.draft = template
-      ? { templateId: template.id, name: template.name, body: template.body }
-      : { templateId: null, name: "", body: "" };
+      ? { templateId: template.id, name: template.name, body: template.body, image: template.image ?? null }
+      : { ...EMPTY_DRAFT };
     this.#changed(Part.DRAFT);
     await this.#write("draft", this.draft);
   }
 
-  /** Deletes a template; the text stays in the editor. */
+  /** Deletes a template; the text and the image stay in the editor. */
   async deleteTemplate(id) {
     this.templates = this.templates.filter((template) => template.id !== id);
     if (this.draft.templateId === id) this.draft = { ...this.draft, templateId: null };
     this.#changed(Part.TEMPLATES, Part.DRAFT);
     await Promise.all([this.#write("templates", this.templates), this.#write("draft", this.draft)]);
+    void this.pruneImages();
+  }
+
+  // ───────────────────────────── images ─────────────────────────────
+
+  /**
+   * Stores an image read by `prepareImage` (campaign/image.js) and attaches it to the editor's message.
+   * @returns {Promise<import("../campaign/image.js").StoredImage>}
+   */
+  async setDraftImage(image) {
+    const stored = await imageStore.save(image);
+    this.#cacheImage(stored.id, Promise.resolve(stored));
+    await this.updateDraft({ image: imageRef(stored) });
+    void this.pruneImages();
+    return stored;
+  }
+
+  async removeDraftImage() {
+    if (!this.draft.image) return;
+    await this.updateDraft({ image: null });
+    void this.pruneImages();
+  }
+
+  /**
+   * A stored image with its data, or null when it is no longer stored.
+   * @returns {Promise<import("../campaign/image.js").StoredImage|null>}
+   */
+  loadImage(id) {
+    if (!id) return Promise.resolve(null);
+    const cached = this.#images.get(id);
+    if (cached) return cached;
+    const loading = imageStore.load(id).then((image) => {
+      if (!image) this.#images.delete(id);
+      return image;
+    });
+    this.#cacheImage(id, loading);
+    return loading;
+  }
+
+  /**
+   * Deletes the stored images that no draft, template, campaign or history entry uses.
+   * Reads those parts from storage, so references just written by other tabs count too.
+   */
+  async pruneImages() {
+    try {
+      const [draft, templates, campaign, history] = await Promise.all(
+        ["draft", "templates", "campaign", "history"].map((name) => stores[name].load()),
+      );
+      const owners = [draft, campaign, ...(templates ?? []), ...(history ?? [])];
+      const used = new Set(owners.map((owner) => owner?.image?.id).filter(Boolean));
+      const removed = await imageStore.prune(used);
+      if (removed) log(`${removed} imagem(ns) sem uso apagada(s) do armazenamento`);
+    } catch (error) {
+      log("não consegui limpar as imagens sem uso:", error.message);
+    }
+  }
+
+  #cacheImage(id, promise) {
+    this.#images.delete(id);
+    this.#images.set(id, promise);
+    while (this.#images.size > IMAGE_CACHE_SIZE) this.#images.delete(this.#images.keys().next().value);
   }
 
   // ───────────────────────────── blacklist ─────────────────────────────
@@ -277,12 +359,14 @@ export class AppState extends Emitter {
     this.history = this.history.filter((entry) => entry.id !== id);
     this.#changed(Part.HISTORY);
     await this.#write("history", this.history);
+    void this.pruneImages();
   }
 
   async clearHistory() {
     this.history = [];
     this.#changed(Part.HISTORY);
     await this.#write("history", []);
+    void this.pruneImages();
   }
 
   async recordSend(time = Date.now()) {
@@ -314,7 +398,7 @@ export class AppState extends Emitter {
         this.templates = Array.isArray(value) ? value : [];
         return Part.TEMPLATES;
       case "draft":
-        this.draft = { templateId: null, name: "", body: "", ...value };
+        this.draft = { ...EMPTY_DRAFT, ...value };
         return Part.DRAFT;
       case "blacklist":
         this.blacklist = new Set(Array.isArray(value) ? value : []);

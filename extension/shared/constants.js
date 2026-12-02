@@ -16,6 +16,8 @@ export const StorageKey = Object.freeze({
   HISTORY: "igdsHistory",
   SEND_LOG: "igdsSendLog",
   GUARD: "igdsGuard",
+  /** Prefix of the keys that hold message images, one key per image: igdsImage:<id>. */
+  IMAGE_PREFIX: "igdsImage:",
   /** Set by the popup before it opens a new Instagram tab: the panel opens when the page loads. */
   OPEN_ON_LOAD: "igdsOpenOnLoad",
   LOGS: "igds-logs",
