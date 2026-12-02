@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Insta DM Sender</title>
+    <link rel="stylesheet" href="../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../shared/styles/components.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="brand">
+        <img class="brand__logo" src="../icons/symbol128.png" alt="" width="36" height="36" />
+        <div>
+          <h1 class="brand__title">Insta DM Sender</h1>
+          <p class="brand__subtitle">Campanhas de mensagens para a DM</p>
+        </div>
+      </header>
+
+      <section class="card card--hero">
+        <div class="card__head">
+          <h2 class="card__title" data-name>Nenhuma campanha em andamento</h2>
+          <span class="badge" data-status hidden></span>
+        </div>
+        <div class="progress" data-progress hidden><div class="progress__bar" data-progress-bar></div></div>
+        <div class="counts counts--three" data-counts hidden>
+          <div class="count count--sent"><strong data-count="sent">0</strong><span>Enviadas</span></div>
+          <div class="count count--pending"><strong data-count="pending">0</strong><span>Pendentes</span></div>
+          <div class="count count--failed"><strong data-count="failed">0</strong><span>Falhas</span></div>
+        </div>
+        <p class="activity" data-activity></p>
+        <div class="actions" data-actions>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="pause" hidden>❚❚ Pausar</button>
+          <button class="btn btn--success btn--sm" type="button" data-action="resume" hidden>▶ Continuar</button>
+          <button class="btn btn--danger btn--sm" type="button" data-action="cancel" hidden>■ Cancelar</button>
+        </div>
+      </section>
+
+      <p class="quota" data-quota></p>
+      <button class="btn btn--primary btn--block" type="button" data-action="open-panel">Abrir painel no Instagram</button>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
