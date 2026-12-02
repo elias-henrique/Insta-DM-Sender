@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Insta DM Sender",
+  "version": "1.0.0",
+  "description": "Cria, organiza e envia campanhas de mensagens pela DM do Instagram Web, com blacklist, limites e histórico.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage", "unlimitedStorage", "scripting"],
+  "host_permissions": ["https://www.instagram.com/*"],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Insta DM Sender",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": ["content/loader.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/*",
+        "content/app/*",
+        "content/campaign/*",
+        "content/core/*",
+        "content/import/*",
+        "content/instagram/*",
+        "content/ui/*",
+        "content/ui/views/*",
+        "shared/*",
+        "shared/styles/*",
+        "icons/*"
+      ],
+      "matches": ["https://www.instagram.com/*"]
+    }
+  ]
+}
