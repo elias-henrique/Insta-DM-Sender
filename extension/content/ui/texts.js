@@ -13,6 +13,8 @@ export const TEXT = Object.freeze({
   sentLast24h: (count, limit) => `de ${limit} no limite diário`,
   stepMessageDone: (length) => `${plural(length, "caractere", "caracteres")}`,
   stepMessageTodo: "Ainda vazia",
+  stepMessageImage: "com imagem",
+  stepMessageImageOnly: "Só a imagem",
   stepRecipientsDone: (count) => `${plural(count, "destinatário selecionado", "destinatários selecionados")}`,
   stepRecipientsTodo: "Ninguém selecionado",
   stepCampaignActive: "Campanha em andamento",
@@ -24,12 +26,19 @@ export const TEXT = Object.freeze({
   defaultTemplateName: (number) => `Modelo ${number}`,
   templateSaved: (name) => `Modelo “${name}” salvo.`,
   templateDeleted: (name) => `Modelo “${name}” excluído.`,
-  messageEmpty: "Escreva a mensagem primeiro.",
+  messageEmpty: "Escreva a mensagem ou adicione uma imagem primeiro.",
   messageTooLong: (max) => `A mensagem passou de ${max} caracteres, o limite da DM do Instagram.`,
   unknownVariables: (tokens) => `Não reconheço ${tokens.join(", ")}: será enviado como está escrito.`,
   previewFor: (username) => `para @${username}`,
   previewSample: "exemplo",
   previewEmpty: "Sua mensagem aparece aqui.",
+  imageReading: "Lendo a imagem…",
+  imageAttached: (name, converted) => `Imagem “${name}” adicionada${converted ? " (convertida para JPG)" : ""}.`,
+  imageRemoved: "Imagem tirada da mensagem.",
+  imageFailed: (name, reason) => `Não consegui usar “${name}”: ${reason}.`,
+  imageSaveFailed: "não consegui salvar a imagem na extensão",
+  imageMissing: "A imagem da mensagem não está mais salva. Escolha a imagem de novo na aba Mensagem.",
+  imageLabel: (name) => `📷 ${name}`,
   confirmDiscardDraft: {
     title: "Descartar alterações?",
     body: "A mensagem no editor tem alterações que não foram salvas em um modelo.",
@@ -118,10 +127,11 @@ export const TEXT = Object.freeze({
     `Intervalo mínimo de ${rules.MIN_DELAY_S} s, até ${rules.MAX_HOURLY_LIMIT} por hora e ${rules.MAX_DAILY_LIMIT} por dia. ` +
     "O Instagram não publica limites oficiais: ritmos mais lentos reduzem o risco de bloqueio.",
   defaultCampaignName: (date) => `Campanha de ${date}`,
-  confirmStart: (count, duration) => ({
+  confirmStart: (count, duration, withImage = false) => ({
     title: "Iniciar o envio?",
     body:
-      `${plural(count, "pessoa vai", "pessoas vão")} receber a mensagem, uma de cada vez (${duration}).\n\n` +
+      `${plural(count, "pessoa vai", "pessoas vão")} receber a mensagem${withImage ? " com a imagem" : ""}, ` +
+      `uma de cada vez (${duration}).\n\n` +
       "Deixe esta aba aberta e visível. Você pode pausar ou cancelar a qualquer momento.",
     confirmLabel: "Iniciar envio",
   }),
@@ -161,6 +171,10 @@ export const TEXT = Object.freeze({
   pausedByUser: "Pausada por você.",
   rateLimitedPause:
     "O Instagram mostrou um aviso de limite (“Tente novamente mais tarde”). O envio foi pausado para proteger a conta: espere algumas horas antes de continuar.",
+  imageMissingPause:
+    "A imagem desta campanha não está mais salva na extensão. Cancele e crie a campanha de novo com a imagem.",
+  imageAttachPause:
+    "Não consegui anexar a imagem no Instagram duas vezes seguidas. O envio foi pausado: confira a conversa aberta e clique em Continuar para tentar de novo.",
   rateLimitedAfterSend: "o Instagram mostrou um aviso de limite logo depois do envio; confira a conversa",
   tabClosedPause: "A aba que fazia o envio foi fechada.",
   stalePause: "O envio ficou parado por muito tempo.",

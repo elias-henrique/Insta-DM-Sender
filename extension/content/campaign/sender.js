@@ -25,6 +25,7 @@ import {
   sendDirectMessage,
 } from "../instagram/direct.js";
 import { TEXT } from "../ui/texts.js";
+import { dataUrlToBlob, imageFile } from "./image.js";
 import { estimateDuration, LimitReason, limitWait } from "./rate-limiter.js";
 import { RunControl } from "./run-control.js";
 import { renderMessage } from "./template.js";
@@ -35,6 +36,8 @@ const Result = Object.freeze({
   /** The profile does not exist or does not accept messages: not the account's fault. */
   REJECTED: "rejected",
   ERROR: "error",
+  /** The image could not be attached: the recipient stays pending. */
+  ATTACH_FAILED: "attach-failed",
   RATE_LIMITED: "rate-limited",
 });
 
@@ -97,17 +100,24 @@ export class Sender {
 
   /**
    * Starts a campaign with the message in the editor and the selected recipients.
-   * @param {{ recipients?: object[], name?: string, message?: string }} [options] overrides (used by "retry failed")
+   * @param {{ recipients?: object[], name?: string, message?: string, image?: object|null }} [options]
+   *   overrides (used by "retry failed"); image is an ImageRef, or null for none
    */
-  async start({ recipients = null, name = "", message = null } = {}) {
+  async start({ recipients = null, name = "", message = null, image = undefined } = {}) {
     if (this.#running) return false;
     if (isCampaignActive(this.#state.campaign)) {
       this.#report(TEXT.campaignAlreadyActive);
       return false;
     }
     const text = (message ?? this.#state.draft.body).trim();
-    if (!text || text.length > Limits.MESSAGE_MAX_LENGTH) {
+    const picture = image === undefined ? this.#state.draft.image : image;
+    if ((!text && !picture) || text.length > Limits.MESSAGE_MAX_LENGTH) {
       this.#report(text ? TEXT.messageTooLong(Limits.MESSAGE_MAX_LENGTH) : TEXT.messageEmpty);
+      this.#ui.showView("message");
+      return false;
+    }
+    if (picture && !(await this.#state.loadImage(picture.id))) {
+      this.#report(TEXT.imageMissing);
       this.#ui.showView("message");
       return false;
     }
@@ -120,13 +130,15 @@ export class Sender {
 
     const settings = this.#state.settings;
     const duration = formatDuration(estimateDuration(list.length, settings, this.#state.sendLog));
-    if (!(await this.#ui.confirm(TEXT.confirmStart(list.length, TEXT.estimate(duration))))) return false;
+    const confirmText = TEXT.confirmStart(list.length, TEXT.estimate(duration), Boolean(picture));
+    if (!(await this.#ui.confirm(confirmText))) return false;
     if (this.#state.recentlyBlocked() && !(await this.#ui.confirm(TEXT.confirmAfterBlock))) return false;
     if (this.#running || isCampaignActive(this.#state.campaign)) return false; // started elsewhere meanwhile
 
     const campaign = createCampaign({
       name: name.trim() || TEXT.defaultCampaignName(formatDateTime(Date.now())),
       message: text,
+      image: picture,
       recipients: list,
       settings,
       tabId: this.#tabId,
@@ -210,7 +222,12 @@ export class Sender {
     if (!campaign || isCampaignActive(campaign)) return false;
     const failed = campaign.recipients.filter((recipient) => recipient.status === RecipientStatus.FAILED);
     if (!failed.length) return false;
-    return this.start({ recipients: failed, name: TEXT.retryFailedName(campaign.name), message: campaign.message });
+    return this.start({
+      recipients: failed,
+      name: TEXT.retryFailedName(campaign.name),
+      message: campaign.message,
+      image: campaign.image ?? null,
+    });
   }
 
   /** Clears a finished campaign from the "Envio" tab (it stays in the history). */
@@ -266,8 +283,16 @@ export class Sender {
     log(`enviando “${campaign.name}”: ${sent} enviadas, ${pending} pendentes`);
 
     let consecutiveErrors = 0;
+    let attachFailures = 0;
     let reloadReason = null;
     try {
+      const image = await this.#campaignImage(campaign);
+      if (image === false) {
+        pauseCampaign(campaign, TEXT.imageMissingPause);
+        await this.#save();
+        control.stop();
+      }
+
       while (!control.stopped) {
         const recipient = campaign.recipients.find(isPending);
         if (!recipient) break;
@@ -292,7 +317,10 @@ export class Sender {
         await this.#save();
         this.#report(TEXT.phase.sending(recipient.username), { quiet: true });
 
-        const result = await this.#attempt(recipient, renderMessage(campaign.message, recipient));
+        const result = await this.#attempt(recipient, {
+          text: renderMessage(campaign.message, recipient),
+          image: image ? imageFile(image, campaign.image) : null,
+        });
         if (result === Result.RATE_LIMITED) {
           campaign.blockedAt = Date.now();
           await this.#state.recordBlock(campaign.blockedAt);
@@ -301,7 +329,14 @@ export class Sender {
           control.stop();
           break;
         }
-        consecutiveErrors = result === Result.ERROR ? consecutiveErrors + 1 : 0;
+        attachFailures = result === Result.ATTACH_FAILED ? attachFailures + 1 : 0;
+        if (attachFailures >= Limits.ATTACH_FAILURES_BEFORE_PAUSE) {
+          pauseCampaign(campaign, TEXT.imageAttachPause);
+          await this.#save();
+          control.stop();
+          break;
+        }
+        consecutiveErrors = result === Result.ERROR || result === Result.ATTACH_FAILED ? consecutiveErrors + 1 : 0;
         await this.#save();
 
         if (consecutiveErrors >= Limits.CONSECUTIVE_ERRORS_BEFORE_RELOAD) {
@@ -318,10 +353,24 @@ export class Sender {
     await this.#finish(reloadReason);
   }
 
+  /**
+   * The campaign's image as a Blob: null when the campaign has none, false when it is no longer stored.
+   * @returns {Promise<Blob|null|false>}
+   */
+  async #campaignImage(campaign) {
+    if (!campaign.image) return null;
+    const stored = await this.#state.loadImage(campaign.image.id);
+    if (!stored) {
+      log("a imagem da campanha não está mais salva:", campaign.image.name);
+      return false;
+    }
+    return dataUrlToBlob(stored.dataUrl);
+  }
+
   /** One attempt for one recipient. Never throws: failures become a {@link Result}. */
-  async #attempt(recipient, text) {
+  async #attempt(recipient, message) {
     try {
-      const { confirmed } = await sendDirectMessage(recipient, text);
+      const { confirmed } = await sendDirectMessage(recipient, message);
       const now = Date.now();
       Object.assign(recipient, { status: RecipientStatus.SENT, sentAt: now, error: null, confirmed });
       await this.#state.recordSend(now);
@@ -337,6 +386,12 @@ export class Sender {
         if (error.afterSubmit) Object.assign(recipient, { status: RecipientStatus.FAILED, error: TEXT.rateLimitedAfterSend });
         this.#report(TEXT.rateLimitedPause);
         return Result.RATE_LIMITED;
+      }
+
+      if (error.code === SendErrorCode.ATTACH_FAILED) {
+        recipient.error = error.message; // not the recipient's fault: stays pending
+        this.#report(TEXT.failed(recipient.username, error.message));
+        return Result.ATTACH_FAILED;
       }
 
       recipient.tries = (recipient.tries ?? 0) + 1;

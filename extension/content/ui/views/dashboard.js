@@ -105,10 +105,16 @@ export class DashboardView {
   #renderSteps() {
     const state = this.#state;
     const body = state.draft.body.trim();
+    const image = state.draft.image;
     const selected = state.campaignRecipients().length;
     const active = isCampaignActive(state.campaign);
+    const messageDetail = body
+      ? TEXT.stepMessageDone(body.length) + (image ? ` · ${TEXT.stepMessageImage}` : "")
+      : image
+        ? TEXT.stepMessageImageOnly
+        : TEXT.stepMessageTodo;
     const steps = {
-      message: [Boolean(body), body ? TEXT.stepMessageDone(body.length) : TEXT.stepMessageTodo],
+      message: [state.hasDraftMessage(), messageDetail],
       recipients: [selected > 0, selected ? TEXT.stepRecipientsDone(selected) : TEXT.stepRecipientsTodo],
       campaign: [active, active ? TEXT.stepCampaignActive : TEXT.stepCampaignTodo],
     };

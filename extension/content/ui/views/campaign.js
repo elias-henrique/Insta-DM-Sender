@@ -146,8 +146,10 @@ export class CampaignView {
   #renderReview() {
     const state = this.#state;
     const body = state.draft.body.trim();
-    this.#el.message.textContent = body ? body.split("\n")[0] : TEXT.messageEmpty;
-    this.#el.message.classList.toggle("summary__link--empty", !body);
+    const image = state.draft.image;
+    const summary = [image && TEXT.imageLabel(image.name), body.split("\n")[0]].filter(Boolean).join(" · ");
+    this.#el.message.textContent = summary || TEXT.messageEmpty;
+    this.#el.message.classList.toggle("summary__link--empty", !summary);
 
     const audience = state.audience();
     const recipients = state.campaignRecipients();
@@ -169,7 +171,7 @@ export class CampaignView {
 
     this.#el.reviewCount.textContent = formatNumber(recipients.length);
     this.#reviewList.render(recipients, TEXT.noRecipients);
-    this.#el.start.disabled = !body || !recipients.length;
+    this.#el.start.disabled = !state.hasDraftMessage() || !recipients.length;
   }
 
   #reviewRow(entry) {

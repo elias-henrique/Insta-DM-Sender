@@ -61,7 +61,8 @@ export class HistoryView {
       { className: "history__item" },
       h("div", { className: "card__head" }, h("h3", { className: "card__title", text: entry.name }), badge(TEXT.status[entry.status], STATUS_VARIANT[entry.status])),
       h("span", { className: "history__meta", text: `${formatDateTime(entry.finishedAt)} · ${TEXT.historyStats(entry.stats)}` }),
-      h("p", { className: "history__message", text: entry.message }),
+      entry.image && h("p", { className: "history__image", text: TEXT.imageLabel(entry.image.name) }),
+      Boolean(entry.message) && h("p", { className: "history__message", text: entry.message }),
       h(
         "div",
         { className: "history__actions" },
@@ -128,7 +129,7 @@ export class HistoryView {
 
   async #reuse(entry) {
     if (this.#state.isDraftDirty() && !(await this.#panel.confirm(TEXT.confirmDiscardDraft))) return;
-    await this.#state.updateDraft({ templateId: null, name: "", body: entry.message });
+    await this.#state.updateDraft({ templateId: null, name: "", body: entry.message, image: entry.image ?? null });
     this.#panel.showView("message");
     this.#panel.setStatus(TEXT.messageReused);
   }

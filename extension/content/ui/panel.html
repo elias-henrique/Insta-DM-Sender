@@ -132,6 +132,25 @@
           <span class="counter" data-counter>0 / 1000</span>
         </div>
         <p class="field__error" data-editor-warning hidden></p>
+        <div class="field">
+          <span class="field__label">Imagem <small>(opcional)</small></span>
+          <label class="dropzone dropzone--compact" data-image-dropzone>
+            <input class="dropzone__input" type="file" accept="image/*" data-field="image-file" />
+            <strong>Escolha, arraste ou cole uma imagem</strong>
+            <small>Vai junto com o texto, para cada pessoa. JPG ou PNG até 8 MB; outros formatos viram JPG.</small>
+          </label>
+          <div class="attachment" data-image-item hidden>
+            <img class="attachment__thumb" data-image-thumb alt="" />
+            <span class="attachment__info">
+              <strong class="attachment__name" data-image-name></strong>
+              <small data-image-meta></small>
+            </span>
+            <span class="attachment__actions">
+              <button class="btn btn--ghost btn--sm" type="button" data-action="pick-image">Trocar</button>
+              <button class="btn btn--ghost btn--sm" type="button" data-action="remove-image">Remover</button>
+            </span>
+          </div>
+        </div>
         <div class="actions">
           <button class="btn btn--ghost btn--sm" type="button" data-action="delete-template">Excluir modelo</button>
           <button class="btn btn--primary btn--sm" type="button" data-action="save-template">Salvar modelo</button>
@@ -153,6 +172,7 @@
           </div>
           <div class="ig-preview__thread">
             <span class="ig-preview__time">Hoje</span>
+            <img class="ig-image" data-preview-image alt="" hidden />
             <div class="ig-bubble" data-preview-bubble></div>
           </div>
           <div class="ig-preview__composer">Mensagem…</div>

@@ -493,6 +493,14 @@
   border-radius: 22px;
 }
 
+.ig-image {
+  display: block;
+  max-width: 62%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 18px;
+}
+
 .ig-bubble--empty {
   color: var(--ig-text-muted);
   font-style: italic;
@@ -613,6 +621,61 @@
   inset: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.dropzone--compact {
+  padding: var(--space-3);
+}
+
+/* image attached to the message */
+
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.attachment__thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.attachment__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.attachment__name {
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.attachment__info small {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.attachment__info small.attachment__missing {
+  color: #ff8f8f;
+}
+
+.attachment__actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
 }
 
 .details summary {
@@ -844,6 +907,13 @@
 }
 
 /* history */
+
+.history__image {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
 
 .history {
   display: flex;

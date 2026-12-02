@@ -9,6 +9,8 @@ export const Limits = Object.freeze({
   /** Attempts per recipient before it is marked as failed (only for errors that may be temporary). */
   TRIES_PER_RECIPIENT: 2,
   CONSECUTIVE_ERRORS_BEFORE_RELOAD: 3,
+  /** Failed attempts in a row to attach the image before the campaign pauses (it would fail for everyone). */
+  ATTACH_FAILURES_BEFORE_PAUSE: 2,
   MAX_RELOAD_BACKOFF_MINUTES: 30,
   /** A running campaign older than this is not resumed automatically after a reload. */
   RUN_MAX_AGE_MS: 48 * 60 * 60 * 1000,
