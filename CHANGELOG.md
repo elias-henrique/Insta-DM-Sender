@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Adicionado
+- Imagem na mensagem: escolha, arraste ou cole uma imagem na aba Mensagem. Ela aparece na pré-visualização, fica
+  salva no modelo, vai para cada destinatário junto com o texto (ou sozinha) e aparece no histórico, inclusive no
+  “Reusar mensagem”. Formatos fora de JPG/PNG, arquivos acima de 8 MB e imagens acima de 4096 px viram JPG.
+- Se o Instagram não aceitar a imagem duas vezes seguidas, o envio pausa com o motivo, sem gastar a lista.
+
 ### Corrigido
 - Seleção do perfil na janela “Nova mensagem”: o clique vai para o resultado mais recente da busca, usa a caixa de
   marcação quando o clique na linha não pega, aceita a conversa que o Instagram abre direto e reconhece o botão

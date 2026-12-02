@@ -28,8 +28,9 @@
 
 **Mensagem**
 - Editor com variáveis `{nome}`, `{nome_completo}` e `{usuario}`, contador de caracteres (limite de 1000 da DM) e aviso de variável desconhecida.
+- Imagem opcional: escolha, arraste ou cole uma imagem no editor. Ela vai junto com o texto (ou sozinha) para cada pessoa. JPG e PNG de até 8 MB são enviados como estão. Outros formatos (WebP, GIF, AVIF…), arquivos maiores e imagens com mais de 4096 px viram JPG.
 - Pré-visualização no visual da DM do Instagram, com o primeiro destinatário da lista.
-- Modelos salvos para reutilizar. O rascunho fica salvo enquanto você escreve.
+- Modelos salvos para reutilizar, com o texto e a imagem. O rascunho fica salvo enquanto você escreve.
 
 **Destinatários**
 - Públicos do Instagram: **Seguidores e seguindo** (quem segue você e você segue de volta), **Seguindo** ou **Seguidores**. As listas são carregadas da sua conta e podem ser interrompidas e retomadas.
@@ -63,7 +64,7 @@
 ## Como usar
 
 1. Entre no <https://www.instagram.com> e clique no ícone da extensão. Ou use o botão flutuante no canto inferior direito.
-2. **Mensagem**: escreva o texto, use as variáveis e confira a pré-visualização. Salve como modelo se quiser reusar.
+2. **Mensagem**: escreva o texto, use as variáveis, adicione uma imagem se quiser e confira a pré-visualização. Salve como modelo se quiser reusar.
 3. **Destinatários**: escolha um público e clique em **Carregar do Instagram**, ou importe uma planilha, ou faça os dois. Desmarque quem não deve receber.
 4. **Blacklist**: adicione quem nunca deve receber.
 5. **Envio**: ajuste o ritmo, abra **Revisar a lista final** e clique em **Iniciar envio**.
@@ -157,7 +158,7 @@ extension/                       ← pasta carregada no navegador
     │   ├── selectors.js         seletores e textos reconhecidos (PT/EN/ES), em um só lugar
     │   ├── dom.js               cliques simulados e busca por texto
     │   ├── direct.js            Nova mensagem → busca → conversa → envio
-    │   ├── composer.js          escrever no campo de mensagem (colar, com digitação de reserva)
+    │   ├── composer.js          campo de mensagem: escrever (colar, com digitação de reserva) e anexar a imagem
     │   └── api.js               leitura das listas de seguidores e seguindo
     ├── import/                  planilhas sem dependências
     │   ├── zip.js               leitor de ZIP (DecompressionStream)
@@ -171,10 +172,12 @@ extension/                       ← pasta carregada no navegador
     │   ├── audience.js          público = segmento + planilhas − blacklist − desmarcados
     │   ├── audience-loader.js   carregamento das listas do Instagram, retomável
     │   ├── template.js          variáveis da mensagem
+    │   ├── image.js             leitura da imagem escolhida e conversão para JPG
     │   ├── settings.js          ritmo de envio e suas faixas
     │   └── run-control.js       parada, contagem regressiva e pausa com aba escondida
     ├── app/
     │   ├── stores.js            uma chave do chrome.storage por assunto
+    │   ├── images.js            imagens das mensagens, uma chave por imagem, com limpeza das sem uso
     │   └── state.js             estado da aplicação, sincronizado entre abas
     └── ui/
         ├── panel.html           marcação do painel (6 telas)
@@ -195,6 +198,8 @@ assets/brand/                    logo original (fonte dos ícones)
 | **Uma campanha, uma aba** | O progresso fica no `chrome.storage` com número de revisão. Só a aba que envia altera a campanha, e as outras repassam comandos para ela. |
 | **Nunca reenviar depois do clique em Enviar** | Se não der para confirmar o envio, a pessoa vira falha em vez de correr o risco de receber duas vezes. |
 | **Planilhas sem bibliotecas** | ZIP com `DecompressionStream` e XML com `DOMParser`: nada de código de terceiros com acesso ao Instagram. |
+| **Imagem em chave própria** | Rascunho, modelos, campanha e histórico guardam só a referência da imagem. Os dados ficam em `igdsImage:<id>`, com o id calculado pelo conteúdo, então a mesma imagem é salva uma vez só. A campanha, que é salva a cada envio, continua pequena. |
+| **Imagem antes do texto, no mesmo envio** | A extensão anexa a imagem pelo botão de foto do Instagram (com colar e arrastar como reserva), escreve o texto e envia tudo de uma vez. Se a imagem não anexar duas vezes seguidas, a campanha pausa em vez de marcar todo mundo como falha. |
 | **Shadow DOM** no painel | O CSS do Instagram não afeta o painel, e o nosso não afeta o Instagram. |
 | **ES modules via `import()` dinâmico** | Content scripts do MV3 não podem ser módulos. Um `loader.js` mínimo carrega o app modular. |
 | **`sleep` pelo service worker** | O navegador desacelera os timers de abas em segundo plano; os do worker continuam normais. |
