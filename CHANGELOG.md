@@ -1,0 +1,21 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [1.0.0] — 2026-12-02
+
+Primeira versão do Insta DM Sender, construída sobre a arquitetura do
+[Insta DM Cleaner](https://github.com/elias-henrique/Insta-DM-Cleaner): Shadow DOM, módulos ES carregados por um
+`loader.js`, camada `instagram/` isolada, timers pelo service worker e progresso que sobrevive a recargas.
+
+### Adicionado
+- Painel com seis telas: Início, Mensagem, Destinatários, Blacklist, Envio e Histórico.
+- Editor de mensagem com variáveis (`{nome}`, `{nome_completo}`, `{usuario}`), contador, pré-visualização no visual da DM e modelos salvos.
+- Públicos do Instagram: Seguidores e seguindo, Seguindo e Seguidores, com carregamento retomável das listas.
+- Importação de CSV, XLSX e lista colada, com detecção da coluna de usuários, remoção de repetidos e contagem de inválidos.
+- Blacklist com inclusão manual, por arquivo ou a partir da lista de destinatários.
+- Revisão da lista final, com exclusão individual, antes de iniciar o envio.
+- Envio um por vez com intervalo aleatório e limites por hora e por dia; pausa automática no aviso de limite do Instagram.
+- Pausar, Continuar e Cancelar no painel e no popup; retomada automática depois de recarregar a página.
+- Histórico de campanhas com resultado por pessoa, exportação em CSV e reuso da mensagem.
+- Popup do ícone com o progresso da campanha e contador de pendentes no ícone.
