@@ -1,3 +1,4 @@
+import { log } from "../core/logger.js";
 import { sleep } from "../core/runtime.js";
 import { escapeRegExp, normalize, waitFor } from "../core/utils.js";
 import {
@@ -22,7 +23,19 @@ import {
   simulateClick,
   visibleDialogs,
 } from "./dom.js";
-import { ALERT_SELECTOR, DIRECT_LINK_SELECTOR, DIRECT_PATH, NewMessage, RATE_LIMIT_TEXT, Thread, THREAD_PATH } from "./selectors.js";
+import {
+  ALERT_SELECTOR,
+  CLICKABLE_SELECTOR,
+  DIRECT_LINK_SELECTOR,
+  DIRECT_PATH,
+  NewMessage,
+  RATE_LIMIT_TEXT,
+  Thread,
+  THREAD_PATH,
+} from "./selectors.js";
+
+/** Pause before picking a search result, so a list drawn twice does not swallow the click. */
+const SEARCH_SETTLE_MS = 600;
 
 export const SendErrorCode = Object.freeze({
   /** No profile with this username: never retried. */
@@ -115,10 +128,76 @@ function findSearchResult(dialog, username) {
   return label.closest('[role="button"], [role="option"], [role="checkbox"], [role="listitem"], label') ?? label;
 }
 
+/** False when the element (or something around it) is marked as disabled. */
+const isEnabled = (el) => !el.closest('[aria-disabled="true"], [disabled], [inert]');
+
+const findChatButton = (dialog) => findClickableByText(NewMessage.CHAT_BUTTON, dialog);
+
 function enabledChatButton(dialog) {
-  const button = findClickableByText(NewMessage.CHAT_BUTTON, dialog);
-  if (!button || button.getAttribute("aria-disabled") === "true" || button.disabled) return null;
-  return button;
+  const button = findChatButton(dialog);
+  return button && isEnabled(button) ? button : null;
+}
+
+/** true or false from the result's checkbox (or aria state); null when the result shows no marker. */
+function isPicked(row) {
+  if (row.matches(NewMessage.SELECTED) || row.querySelector(NewMessage.SELECTED)) return true;
+  const marked = row.matches(NewMessage.SELECTION_TOGGLE) || row.querySelector(NewMessage.SELECTION_TOGGLE);
+  return marked || row.hasAttribute("aria-checked") || row.hasAttribute("aria-selected") ? false : null;
+}
+
+/** What the "New message" window shows, for the log when picking a profile fails. */
+function describeSearch(dialog, username) {
+  const buttons = [...dialog.querySelectorAll(CLICKABLE_SELECTOR)]
+    .filter((el) => isVisible(el) && !el.querySelector(CLICKABLE_SELECTOR))
+    .map((el) => {
+      const text = normalize(el.getAttribute("aria-label") || el.innerText).slice(0, 30);
+      return text && `${text}${isEnabled(el) ? "" : " (desativado)"}`;
+    })
+    .filter(Boolean);
+  const row = findSearchResult(dialog, username);
+  const result = row
+    ? `${row.tagName.toLowerCase()}[role=${row.getAttribute("role") ?? "-"}], marcado: ${isPicked(row) ?? "sem marcador"}`
+    : "sumiu";
+  return `botões: ${[...new Set(buttons)].slice(0, 15).join(" | ") || "nenhum"}; resultado: ${result}`;
+}
+
+/**
+ * Picks `username` among the search results.
+ * @returns {Promise<HTMLElement|null>} the enabled chat button, or null when Instagram opened the conversation by itself
+ * @throws {SendError} when the profile could not be picked
+ */
+async function pickSearchResult(dialog, username) {
+  const closed = () => !dialog.isConnected || !isVisible(dialog);
+  const ready = () => (closed() ? "opened" : enabledChatButton(dialog));
+  const chatButton = (value) => (value === "opened" ? null : value);
+
+  // The list may be drawn twice (suggestions, then the search results): let it settle and click a fresh row.
+  await sleep(SEARCH_SETTLE_MS);
+  const first = findSearchResult(dialog, username);
+  if (!first) throw new SendError(SendErrorCode.FAILED, "o perfil sumiu da busca");
+  simulateClick(first);
+  const picked = await waitFor(ready, { timeout: 4000 });
+  if (picked) return chatButton(picked);
+
+  // The click did not take: the row was drawn again, or only its checkbox picks it.
+  const row = findSearchResult(dialog, username);
+  const state = row && isPicked(row);
+  if (row && (state === false || (state === null && !first.isConnected))) {
+    const toggle = row.matches(NewMessage.SELECTION_TOGGLE) ? row : row.querySelector(NewMessage.SELECTION_TOGGLE);
+    simulateClick(toggle ?? row);
+    const retried = await waitFor(ready, { timeout: 4000 });
+    if (retried) return chatButton(retried);
+  }
+
+  log("busca de", `@${username}:`, describeSearch(dialog, username));
+  const button = findChatButton(dialog);
+  const reason = !button
+    ? "não achei o botão “Bate-papo”"
+    : isPicked(row ?? first) === false
+      ? "o perfil não ficou marcado"
+      : "o botão “Bate-papo” continuou desativado";
+  await dismissDialogs();
+  throw new SendError(SendErrorCode.FAILED, `não consegui selecionar o perfil na busca: ${reason}`);
 }
 
 /** True when the open conversation is with `username`: a link to the profile or the @ in the conversation pane. */
@@ -152,25 +231,14 @@ async function openConversation(username) {
       : new SendError(SendErrorCode.FAILED, "a busca do Instagram não respondeu");
   }
 
-  simulateClick(row);
-  let chat = await waitFor(() => enabledChatButton(search.dialog), { timeout: 4000 });
-  if (!chat) {
-    const checkbox = row.querySelector('input[type="checkbox"], [role="checkbox"]');
-    if (checkbox) {
-      simulateClick(checkbox);
-      chat = await waitFor(() => enabledChatButton(search.dialog), { timeout: 4000 });
+  const chat = await pickSearchResult(search.dialog, username);
+  if (chat) {
+    simulateClick(chat);
+    const closed = await waitFor(() => !search.dialog.isConnected || !isVisible(search.dialog), { timeout: 10_000 });
+    if (!closed) {
+      await dismissDialogs();
+      throw new SendError(SendErrorCode.FAILED, "a conversa não abriu");
     }
-  }
-  if (!chat) {
-    await dismissDialogs();
-    throw new SendError(SendErrorCode.FAILED, "não consegui selecionar o perfil na busca");
-  }
-
-  simulateClick(chat);
-  const closed = await waitFor(() => !search.dialog.isConnected || !isVisible(search.dialog), { timeout: 10_000 });
-  if (!closed) {
-    await dismissDialogs();
-    throw new SendError(SendErrorCode.FAILED, "a conversa não abriu");
   }
   await waitFor(isThreadOpen, { timeout: 6000 }); // a brand-new conversation may keep the old address for a moment
   await sleep(800);
