@@ -370,11 +370,12 @@ export class Sender {
   /** One attempt for one recipient. Never throws: failures become a {@link Result}. */
   async #attempt(recipient, message) {
     try {
-      const { confirmed } = await sendDirectMessage(recipient, message);
+      const { confirmed, imageMissing } = await sendDirectMessage(recipient, message);
       const now = Date.now();
-      Object.assign(recipient, { status: RecipientStatus.SENT, sentAt: now, error: null, confirmed });
+      const error = imageMissing ? TEXT.imageNotDelivered : null; // the text went: sent, with a note
+      Object.assign(recipient, { status: RecipientStatus.SENT, sentAt: now, error, confirmed });
       await this.#state.recordSend(now);
-      this.#report(TEXT.sent(recipient.username, confirmed));
+      this.#report(imageMissing ? TEXT.sentWithoutImage(recipient.username) : TEXT.sent(recipient.username, confirmed));
       return Result.SENT;
     } catch (caught) {
       if (!(caught instanceof SendError)) log("erro inesperado no envio:", caught.stack || caught.message);

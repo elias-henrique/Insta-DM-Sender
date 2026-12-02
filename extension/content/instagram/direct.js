@@ -1,3 +1,4 @@
+import { Timing } from "../core/config.js";
 import { log } from "../core/logger.js";
 import { sleep } from "../core/runtime.js";
 import { escapeRegExp, normalize, waitFor } from "../core/utils.js";
@@ -40,8 +41,17 @@ import {
   THREAD_PATH,
 } from "./selectors.js";
 
-/** Pause before picking a search result, so a list drawn twice does not swallow the click. */
+/** How long a search result must stay in place before it is clicked: the list may be drawn more than once. */
 const SEARCH_SETTLE_MS = 600;
+/** How long a search result that went away (the list was loading again) gets to come back. */
+const SEARCH_RESULT_TIMEOUT_MS = 10_000;
+/** How long the "New message" window gets to open after each click on its button. */
+const NEW_MESSAGE_TIMEOUT_MS = 5_000;
+/** The Direct page is drawn before it answers clicks. */
+const DIRECT_SETTLE_MS = 1_000;
+/** After the image shows in the conversation, how long it must stay there (a request drops it). */
+const IMAGE_STAY_MS = 2_500;
+const IMAGE_NOT_DELIVERED = "a imagem não apareceu na conversa (quem não te segue só recebe texto até aceitar sua mensagem)";
 
 export const SendErrorCode = Object.freeze({
   /** No profile with this username: never retried. */
@@ -83,7 +93,11 @@ export async function goToDirect() {
   const link = [...document.querySelectorAll(DIRECT_LINK_SELECTOR)].find((el) => !isOwnElement(el) && isVisible(el));
   if (!link) return false;
   simulateClick(link);
-  return Boolean(await waitFor(isOnDirect, { timeout: 8000 }));
+  if (!(await waitFor(isOnDirect, { timeout: 8000 }))) return false;
+  // The address changes before the page is drawn: a click right away would be lost.
+  await waitFor(isDirectReady, { timeout: Timing.DIRECT_READY_TIMEOUT_MS, interval: 300 });
+  await sleep(DIRECT_SETTLE_MS);
+  return true;
 }
 
 /** The pencil icon that opens the "New message" dialog (or the button of an empty inbox). */
@@ -170,6 +184,25 @@ function describeSearch(dialog, username) {
 }
 
 /**
+ * The result for `username` once the list stops changing. Instagram may draw the results, replace them with a
+ * loading line and draw them again: a row is only trusted after it stayed in place for a moment.
+ * @returns {Promise<HTMLElement|null>} null when the result did not come back
+ */
+function settledSearchResult(dialog, username) {
+  let row = null;
+  let since = 0;
+  const settled = () => {
+    const current = findSearchResult(dialog, username);
+    if (current !== row) {
+      row = current;
+      since = Date.now();
+    }
+    return row && Date.now() - since >= SEARCH_SETTLE_MS ? row : null;
+  };
+  return waitFor(settled, { timeout: SEARCH_RESULT_TIMEOUT_MS, interval: 150 });
+}
+
+/**
  * Picks `username` among the search results.
  * @returns {Promise<HTMLElement|null>} the enabled chat button, or null when Instagram opened the conversation by itself
  * @throws {SendError} when the profile could not be picked
@@ -179,10 +212,11 @@ async function pickSearchResult(dialog, username) {
   const ready = () => (closed() ? "opened" : enabledChatButton(dialog));
   const chatButton = (value) => (value === "opened" ? null : value);
 
-  // The list may be drawn twice (suggestions, then the search results): let it settle and click a fresh row.
-  await sleep(SEARCH_SETTLE_MS);
-  const first = findSearchResult(dialog, username);
-  if (!first) throw new SendError(SendErrorCode.FAILED, "o perfil sumiu da busca");
+  const first = await settledSearchResult(dialog, username);
+  if (!first) {
+    log("busca de", `@${username}:`, describeSearch(dialog, username));
+    throw new SendError(SendErrorCode.FAILED, "o perfil sumiu da busca");
+  }
   simulateClick(first);
   const picked = await waitFor(ready, { timeout: 4000 });
   if (picked) return chatButton(picked);
@@ -218,6 +252,16 @@ function threadIsWith(username) {
   return Boolean(findElementByText(exact, { root: mainArea(), maxLength: 40, where: isInThreadPane }));
 }
 
+/** What the page showed when the "New message" window did not open, for the log. */
+function describeNewMessage(button) {
+  const label = normalize(button.getAttribute("aria-label") || button.innerText).slice(0, 30) || "sem rótulo";
+  const dialogs = visibleDialogs().map((dialog) => normalize(dialog.innerText).slice(0, 40) || "vazia");
+  return (
+    `botão: ${label}${button.isConnected ? "" : " (saiu da página)"}; ` +
+    `janelas: ${dialogs.join(" | ") || "nenhuma"}; endereço: ${location.pathname}`
+  );
+}
+
 /** Opens (or creates) the conversation with `username` through the "New message" dialog. */
 async function openConversation(username) {
   await dismissDialogs();
@@ -225,8 +269,17 @@ async function openConversation(username) {
   if (!newMessage) throw new SendError(SendErrorCode.FAILED, "botão “Nova mensagem” não encontrado");
   simulateClick(newMessage);
 
-  const search = await waitFor(searchDialog, { timeout: 6000 });
-  if (!search) throw new SendError(SendErrorCode.FAILED, "a janela “Nova mensagem” não abriu");
+  let search = await waitFor(searchDialog, { timeout: NEW_MESSAGE_TIMEOUT_MS });
+  if (!search && !visibleDialogs().length) {
+    // The click came while the page was still loading: once more.
+    const again = findNewMessageButton();
+    if (again) simulateClick(again);
+  }
+  search ??= await waitFor(searchDialog, { timeout: NEW_MESSAGE_TIMEOUT_MS });
+  if (!search) {
+    log("a janela “Nova mensagem” não abriu:", describeNewMessage(newMessage));
+    throw new SendError(SendErrorCode.FAILED, "a janela “Nova mensagem” não abriu");
+  }
   search.input.focus();
   setInputValue(search.input, username);
 
@@ -303,7 +356,8 @@ async function attachImage(composer, image) {
  * then the text, in one go.
  * @param {{ username: string }} recipient
  * @param {{ text?: string, image?: File|null }} message text: variables already replaced; at least one of the two
- * @returns {Promise<{ confirmed: boolean }>} confirmed: the message was seen in the conversation
+ * @returns {Promise<{ confirmed: boolean, imageMissing: boolean }>} confirmed: the message was seen in the
+ *   conversation; imageMissing: the text went, the image did not
  * @throws {SendError}
  */
 export async function sendDirectMessage({ username }, { text = "", image = null } = {}) {
@@ -359,12 +413,23 @@ export async function sendDirectMessage({ username }, { text = "", image = null 
     throw new SendError(SendErrorCode.FAILED, what, { afterSubmit: true });
   }
 
-  const seen = () => (snippet ? countOnPage(snippet) > before : countThreadPictures() > picturesBefore);
-  const confirmed = Boolean(await waitFor(seen, { timeout: 6000, interval: 300 }));
-  await sleep(1000);
+  const textSeen = Boolean(snippet) && Boolean(await waitFor(() => countOnPage(snippet) > before, { timeout: 6000, interval: 300 }));
+  // The image shows up after its upload. Leaving the tray is not enough: Instagram drops the image of a message
+  // request (someone who does not follow you gets text only), so it must show, and stay, in the conversation.
+  const pictureShown = () => countThreadPictures() > picturesBefore;
+  if (image) await waitFor(pictureShown, { timeout: Timing.IMAGE_DELIVERY_TIMEOUT_MS, interval: 500 });
+  await sleep(image ? IMAGE_STAY_MS : 1000);
   throwIfRateLimited(true);
   if (!failedBefore && hasSendFailure()) {
     throw new SendError(SendErrorCode.FAILED, "o Instagram não conseguiu entregar a mensagem", { afterSubmit: true });
   }
-  return { confirmed };
+  const imageMissing = Boolean(image) && !pictureShown();
+  if (imageMissing) {
+    log(
+      `a imagem não apareceu na conversa com @${username}:`,
+      `fotos na conversa: ${picturesBefore} → ${countThreadPictures()}; ${describeComposerArea(composer)}`,
+    );
+    if (!text) throw new SendError(SendErrorCode.FAILED, IMAGE_NOT_DELIVERED, { afterSubmit: true });
+  }
+  return { confirmed: text ? textSeen : !imageMissing, imageMissing };
 }

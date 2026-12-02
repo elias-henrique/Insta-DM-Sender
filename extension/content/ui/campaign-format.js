@@ -49,7 +49,8 @@ export function recipientDetail(recipient, campaign = null) {
     return TEXT.phase.sending(recipient.username);
   }
   if (recipient.status === RecipientStatus.SENT) {
-    return recipient.confirmed === false ? TEXT.unconfirmed : TEXT.sentAt(formatTime(recipient.sentAt));
+    const sent = recipient.confirmed === false ? TEXT.unconfirmed : TEXT.sentAt(formatTime(recipient.sentAt));
+    return recipient.error ? `${sent} · ${recipient.error}` : sent; // what did not go, e.g. the image
   }
   const status = TEXT.recipientStatus[recipient.status] ?? recipient.status;
   return recipient.error ? `${status} · ${recipient.error}` : status;

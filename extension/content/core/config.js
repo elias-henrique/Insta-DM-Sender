@@ -51,6 +51,8 @@ export const Timing = Object.freeze({
   AFTER_FAILURE_MS: 8_000,
   /** How long Instagram gets to show an attached image. */
   ATTACH_TIMEOUT_MS: 8_000,
+  /** How long a sent image gets to show up in the conversation (it is uploaded first). */
+  IMAGE_DELIVERY_TIMEOUT_MS: 20_000,
   /** Random pause between pages when loading followers/following. */
   LIST_PAGE_DELAY_MS: Object.freeze([1500, 3500]),
 });

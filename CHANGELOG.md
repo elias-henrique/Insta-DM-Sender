@@ -9,6 +9,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   salva no modelo, vai para cada destinatário junto com o texto (ou sozinha) e aparece no histórico, inclusive no
   “Reusar mensagem”. Formatos fora de JPG/PNG, arquivos acima de 8 MB e imagens acima de 4096 px viram JPG.
 - Se o Instagram não aceitar a imagem duas vezes seguidas, o envio pausa com o motivo, sem gastar a lista.
+- Depois do envio, a extensão confere se a imagem apareceu na conversa. Quem não te segue recebe uma solicitação de
+  mensagem, que o Instagram deixa só com texto: nesse caso a pessoa fica como enviada com o aviso “só o texto
+  chegou”, e uma mensagem só com imagem conta como falha.
 
 ### Corrigido
 - Seleção do perfil na janela “Nova mensagem”: o clique vai para o resultado mais recente da busca, usa a caixa de
@@ -19,6 +22,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Imagem enviada várias vezes: o anexo é reconhecido pela miniatura na caixa de mensagem (sem depender do nome do
   botão de remover), a imagem é anexada por um único caminho e imagens que ficaram anexadas na conversa são tiradas
   antes do envio. Se não der para tirar, nada é enviado e a campanha pausa com o motivo.
+- “A janela Nova mensagem não abriu” logo depois de ir para o Direct: a extensão espera a página carregar e, se a
+  janela não abrir, clica de novo uma vez. O log descreve a página quando ainda assim falha.
+- “O perfil sumiu da busca”: quando o Instagram desenha a lista de resultados de novo, a extensão espera o
+  resultado voltar e ficar parado antes de clicar.
 
 ## [1.0.0] — 2026-12-02
 

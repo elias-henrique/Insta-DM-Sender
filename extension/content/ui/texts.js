@@ -194,6 +194,10 @@ export const TEXT = Object.freeze({
     `Campanha concluída: ${plural(sent, "enviada", "enviadas")}, ${plural(failed, "falha", "falhas")}.`,
   cancelled: ({ sent }) => `Campanha cancelada (${plural(sent, "enviada", "enviadas")}).`,
   sent: (username, confirmed) => `Enviada para @${username}${confirmed ? "" : " (sem confirmação visual)"}.`,
+  sentWithoutImage: (username) =>
+    `Enviada para @${username}, mas só o texto: a imagem não apareceu na conversa. ` +
+    "Quem não te segue só recebe texto até aceitar sua mensagem.",
+  imageNotDelivered: "só o texto chegou: a imagem não apareceu na conversa (quem não te segue só recebe texto até aceitar)",
   failed: (username, message) => `Falhou para @${username}: ${message}.`,
   tooManyErrors: "Vários erros seguidos.",
   unexpectedError: (message) => `Erro inesperado (${message}).`,

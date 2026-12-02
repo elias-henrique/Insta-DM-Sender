@@ -7,7 +7,7 @@
  * @property {string} fullName
  * @property {string} status      one of RecipientStatus
  * @property {number} tries       failed attempts so far
- * @property {string|null} error
+ * @property {string|null} error why it failed; for a sent one, what did not go (the image)
  * @property {number|null} sentAt
  * @property {boolean} [confirmed] the sent message was seen in the conversation
  *
