@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Insta DM Sender</title>
+  <defs>
+    <linearGradient id="bubble" x1="0.1" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#7b3ff2" />
+      <stop offset="0.42" stop-color="#e8308c" />
+      <stop offset="0.72" stop-color="#ff5b3a" />
+      <stop offset="1" stop-color="#fdb03f" />
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="wing-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ff3ff" />
+      <stop offset="1" stop-color="#1cc8ea" />
+    </linearGradient>
+    <linearGradient id="wing-bottom" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b9df0" />
+      <stop offset="1" stop-color="#0b63d6" />
+    </linearGradient>
+  </defs>
+
+  <!-- chat bubble -->
+  <path
+    d="M136 64 H306 A112 112 0 0 1 418 176 V280 A112 112 0 0 1 306 392 H132 L58 450 Q44 460 46 443 L58 378 A112 112 0 0 1 24 280 V176 A112 112 0 0 1 136 64 Z"
+    fill="url(#bubble)"
+  />
+  <path d="M136 80 H306 A96 96 0 0 1 400 160 Q300 120 150 128 Q70 132 42 176 A96 96 0 0 1 136 80 Z" fill="url(#shine)" />
+
+  <!-- message lines -->
+  <rect x="92" y="146" width="250" height="40" rx="20" fill="#ffffff" />
+  <rect x="92" y="216" width="186" height="40" rx="20" fill="#ffffff" />
+  <rect x="92" y="286" width="108" height="40" rx="20" fill="#ffffff" />
+
+  <!-- paper plane: white halo, then the two wings -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M496 214 L404 476 L354 358 L236 306 Z" fill="#ffffff" stroke="#ffffff" stroke-width="40" />
+    <path d="M496 214 L354 358 L236 306 Z" fill="url(#wing-top)" stroke="#0f3a6b" stroke-width="14" />
+    <path d="M496 214 L404 476 L354 358 Z" fill="url(#wing-bottom)" stroke="#0f3a6b" stroke-width="14" />
+    <path d="M488 226 L366 348" stroke="#bff8ff" stroke-width="6" opacity="0.8" />
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#fbbf24">
+    <path d="M452 46 Q456 72 478 76 Q456 80 452 106 Q448 80 426 76 Q448 72 452 46 Z" />
+    <path d="M206 438 Q209 458 226 461 Q209 464 206 484 Q203 464 186 461 Q203 458 206 438 Z" />
+  </g>
+  <g fill="#ffffff">
+    <path d="M384 120 Q386 136 398 138 Q386 140 384 156 Q382 140 370 138 Q382 136 384 120 Z" />
+    <path d="M178 354 Q180 366 189 368 Q180 370 178 382 Q176 370 167 368 Q176 366 178 354 Z" />
+  </g>
+</svg>
