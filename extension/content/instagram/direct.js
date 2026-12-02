@@ -2,10 +2,14 @@ import { log } from "../core/logger.js";
 import { sleep } from "../core/runtime.js";
 import { escapeRegExp, normalize, waitFor } from "../core/utils.js";
 import {
+  attachFile,
+  attachmentCount,
   clearComposer,
   composerText,
   findComposer,
+  hasSendButton,
   isComposerEmpty,
+  removeAttachments,
   snippetOf,
   submitMessage,
   writeMessage,
@@ -44,6 +48,8 @@ export const SendErrorCode = Object.freeze({
   CANNOT_MESSAGE: "cannot-message",
   /** Instagram showed a limit warning: the campaign pauses. */
   RATE_LIMITED: "rate-limited",
+  /** The image could not be attached: may be retried, and the campaign pauses when it keeps happening. */
+  ATTACH_FAILED: "attach-failed",
   /** Anything else; may be retried if nothing was sent yet. */
   FAILED: "failed",
 });
@@ -253,18 +259,27 @@ const countOnPage = (snippet) => normalize(mainArea().innerText).split(snippet).
 
 const hasSendFailure = () => Boolean(findElementByText(Thread.SEND_FAILED, { root: mainArea(), where: isInThreadPane }));
 
+/** Pictures shown in the conversation (sent or received); avatars and icons are smaller. */
+const countThreadPictures = () =>
+  [...mainArea().querySelectorAll("img")].filter((img) => {
+    if (isOwnElement(img) || !isInThreadPane(img)) return false;
+    const { width, height } = img.getBoundingClientRect();
+    return width >= Thread.PICTURE_MIN_SIZE && height >= Thread.PICTURE_MIN_SIZE / 2;
+  }).length;
+
 /**
- * Opens the conversation with `recipient.username` and sends `text`.
+ * Opens the conversation with `recipient.username` and sends the message: the image first (when there is one),
+ * then the text, in one go.
  * @param {{ username: string }} recipient
- * @param {string} text the final message (variables already replaced)
+ * @param {{ text?: string, image?: File|null }} message text: variables already replaced; at least one of the two
  * @returns {Promise<{ confirmed: boolean }>} confirmed: the message was seen in the conversation
  * @throws {SendError}
  */
-export async function sendDirectMessage({ username }, text) {
+export async function sendDirectMessage({ username }, { text = "", image = null } = {}) {
   await openConversation(username);
   throwIfRateLimited();
 
-  const composer = await waitFor(findComposer, { timeout: 8000 });
+  let composer = await waitFor(findComposer, { timeout: 8000 });
   if (!composer) {
     if (findElementByText(Thread.CANNOT_MESSAGE, { root: mainArea(), where: isInThreadPane })) {
       throw new SendError(SendErrorCode.CANNOT_MESSAGE, "este perfil não aceita mensagens suas");
@@ -272,28 +287,55 @@ export async function sendDirectMessage({ username }, text) {
     throw new SendError(SendErrorCode.FAILED, "campo de mensagem não encontrado");
   }
 
-  const snippet = snippetOf(text);
+  const snippet = text ? snippetOf(text) : "";
   await clearComposer(composer);
-  const before = countOnPage(snippet);
+  const before = snippet ? countOnPage(snippet) : 0;
+  const picturesBefore = countThreadPictures();
   const failedBefore = hasSendFailure();
-  if (!(await writeMessage(composer, text))) {
+  const previewsBefore = attachmentCount();
+  const sendShownBefore = hasSendButton(composer);
+  const field = () => findComposer() ?? composer;
+
+  if (image) {
+    const method = await attachFile(composer, image);
+    if (!method) {
+      await removeAttachments(); // one that showed up late
+      throw new SendError(SendErrorCode.ATTACH_FAILED, "não consegui anexar a imagem no campo de mensagem");
+    }
+    log(`imagem anexada (${method})`);
+    composer = field(); // Instagram may draw the field again around the attachment
+  }
+
+  if (text && !(await writeMessage(composer, text))) {
     await clearComposer(composer);
+    if (image) await removeAttachments();
     throw new SendError(SendErrorCode.FAILED, "não consegui escrever a mensagem no campo de texto");
   }
   await sleep(400);
   await submitMessage(composer);
 
-  const left = await waitFor(() => isComposerEmpty(composer), { timeout: 10_000, interval: 250 });
+  // Sent: the text left the field and the attachment left the tray (its preview is gone, and so is the send button
+  // it brought, unless the picture already shows in the conversation).
+  const imageLeft = () =>
+    attachmentCount() <= previewsBefore &&
+    (sendShownBefore || !hasSendButton(field()) || countThreadPictures() > picturesBefore);
+  const left = await waitFor(() => isComposerEmpty(composer) && (!image || imageLeft()), {
+    timeout: 10_000,
+    interval: 250,
+  });
   throwIfRateLimited(true);
   if (!left) {
     const stuck = composerText(composer);
     await clearComposer(composer);
-    throw new SendError(SendErrorCode.FAILED, `a mensagem não saiu do campo de texto (${stuck.length} caracteres)`, {
-      afterSubmit: true,
-    });
+    if (image) await removeAttachments();
+    const what = stuck.trim()
+      ? `a mensagem não saiu do campo de texto (${stuck.length} caracteres)`
+      : "a imagem não saiu do campo de mensagem";
+    throw new SendError(SendErrorCode.FAILED, what, { afterSubmit: true });
   }
 
-  const confirmed = Boolean(await waitFor(() => countOnPage(snippet) > before, { timeout: 6000, interval: 300 }));
+  const seen = () => (snippet ? countOnPage(snippet) > before : countThreadPictures() > picturesBefore);
+  const confirmed = Boolean(await waitFor(seen, { timeout: 6000, interval: 300 }));
   await sleep(1000);
   throwIfRateLimited(true);
   if (!failedBefore && hasSendFailure()) {
