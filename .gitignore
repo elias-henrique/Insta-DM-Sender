@@ -1,0 +1,51 @@
+# ─────────────────────────────────────────────────────────────
+#  Insta DM Sender · .gitignore
+#  Only what the browser loads (extension/), the brand assets
+#  and the project docs/tooling are versioned.
+# ─────────────────────────────────────────────────────────────
+
+# ── Local test harness ───────────────────────────────────────
+# End-to-end tests run against a fake Instagram on the dev machine
+# and are intentionally kept out of the public repository.
+tests/
+coverage/
+
+# ── Dependencies (dev tooling only: eslint, prettier) ────────
+node_modules/
+.npm/
+.eslintcache
+
+# ── Packaged extension ───────────────────────────────────────
+# Build from extension/ when publishing; never commit artifacts
+# or the private key that signs the .crx.
+dist/
+build/
+*.zip
+*.crx
+*.pem
+
+# ── Secrets & local configuration ────────────────────────────
+.env
+.env.*
+!.env.example
+*.local.json
+
+# ── Editors & IDEs ───────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.code-workspace
+*.swp
+*~
+
+# ── Operating systems ────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── Logs & scratch files ─────────────────────────────────────
+*.log
+*.tmp
+*.bak
+tmp/
