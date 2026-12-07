@@ -20,5 +20,7 @@ export const StorageKey = Object.freeze({
   IMAGE_PREFIX: "igdsImage:",
   /** Set by the popup before it opens a new Instagram tab: the panel opens when the page loads. */
   OPEN_ON_LOAD: "igdsOpenOnLoad",
+  /** Where the user dragged the floating launcher. */
+  LAUNCHER_POSITION: "igdsLauncherPosition",
   LOGS: "igds-logs",
 });

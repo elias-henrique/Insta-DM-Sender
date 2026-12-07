@@ -1,4 +1,5 @@
-import { ROOT_ELEMENT_ID } from "../core/config.js";
+import { ROOT_ELEMENT_ID, StorageKey } from "../core/config.js";
+import { makeDraggable } from "./launcher-drag.js";
 
 const MARKUP_PATH = "content/ui/panel.html";
 const STYLE_PATHS = ["shared/styles/tokens.css", "shared/styles/components.css", "content/ui/panel.css"];
@@ -66,6 +67,7 @@ export class Panel {
     this.#status = root.querySelector("[data-status]");
     this.#modal = root.querySelector("[data-modal]");
     for (const logo of root.querySelectorAll("[data-logo]")) logo.src = assetUrl(LOGO_PATH);
+    makeDraggable(root.querySelector(".launcher"), StorageKey.LAUNCHER_POSITION);
 
     root.addEventListener("click", (event) => this.#onClick(event));
     root.addEventListener("keydown", (event) => {

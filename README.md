@@ -63,7 +63,7 @@
 
 ## Como usar
 
-1. Entre no <https://www.instagram.com> e clique no ícone da extensão. Ou use o botão flutuante no canto inferior direito.
+1. Entre no <https://www.instagram.com> e clique no ícone da extensão. Ou use o botão flutuante no canto inferior direito. Arraste o botão flutuante para qualquer lugar da tela: ele fica onde você soltar, em todas as abas.
 2. **Mensagem**: escreva o texto, use as variáveis, adicione uma imagem se quiser e confira a pré-visualização. Salve como modelo se quiser reusar.
 3. **Destinatários**: escolha um público e clique em **Carregar do Instagram**, ou importe uma planilha, ou faça os dois. Desmarque quem não deve receber.
 4. **Blacklist**: adicione quem nunca deve receber.
@@ -183,6 +183,7 @@ extension/                       ← pasta carregada no navegador
         ├── panel.html           marcação do painel (6 telas)
         ├── panel.css            estilos do painel (BEM)
         ├── panel.js             Shadow DOM, abas, janela de confirmação
+        ├── launcher-drag.js     botão flutuante arrastável, com a posição salva
         ├── views/               uma classe por tela: início, mensagem, destinatários, blacklist, envio, histórico
         ├── render.js            criação de elementos e listas em lotes
         └── texts.js             todos os textos da interface

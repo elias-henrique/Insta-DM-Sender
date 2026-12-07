@@ -12,6 +12,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Depois do envio, a extensão confere se a imagem apareceu na conversa. Quem não te segue recebe uma solicitação de
   mensagem, que o Instagram deixa só com texto: nesse caso a pessoa fica como enviada com o aviso “só o texto
   chegou”, e uma mensagem só com imagem conta como falha.
+- O botão flutuante pode ser arrastado para qualquer lugar da tela. Ele fica onde você soltar (preso ao canto mais
+  próximo, para não sumir quando a janela muda de tamanho) e na mesma posição em todas as abas do Instagram. Um
+  clique sem arrastar continua abrindo o painel.
+
+### Alterado
+- O botão flutuante começa mais acima (168 px do rodapé), acima do botão “Mensagens” do Instagram e do Insta DM
+  Cleaner e abaixo do Insta Follow Manager, para os três não ficarem um em cima do outro.
 
 ### Corrigido
 - Seleção do perfil na janela “Nova mensagem”: o clique vai para o resultado mais recente da busca, usa a caixa de
